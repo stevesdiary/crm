@@ -3,6 +3,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/tenant.guard';
 import { LeadsService } from './leads.service';
 import { CreateLeadDto } from '../common/dto/create-lead.dto';
+import { Roles } from '../common/decorators/roles.decorator';
 
 @Controller('leads')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -30,6 +31,7 @@ export class LeadsController {
   }
 
   @Delete(':id')
+  @Roles('admin')
   remove(@Request() req: any, @Param('id') id: string) {
     return this.leadsService.remove(req.tenantId, id);
   }
