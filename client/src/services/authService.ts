@@ -1,21 +1,8 @@
-import axios from 'axios';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:3000';
-
-const api = axios.create({
-  baseURL: API_BASE,
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import { api } from './api';
+import { User, LoginResponse } from '../types/auth';
 
 export const authService = {
-  async login(email: string, password: string) {
+  async login(email: string, password: string): Promise<LoginResponse> {
     const response = await api.post('/api/v1/auth/login', { email, password });
     return {
       user: response.data.user,
@@ -23,12 +10,12 @@ export const authService = {
     };
   },
 
-  async getCurrentUser() {
+  async getCurrentUser(): Promise<User> {
     const response = await api.get('/api/v1/auth/me');
     return response.data;
   },
 
-  async signup(email: string, password: string, fullName: string) {
+  async signup(email: string, password: string, fullName: string): Promise<User> {
     const response = await api.post('/api/v1/auth/signup', {
       email,
       password,

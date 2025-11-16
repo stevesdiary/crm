@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  domain    String   @unique
+  status    String   @default("active")
+  settings  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users         User[]
+  contacts      Contact[]
+  leads         Lead[]
+  opportunities Opportunity[]
+  tasks         Task[]
+  tickets       Ticket[]
+  healthMetrics HealthMetric[]
+  activities    Activity[]
+  notifications Notification[]
+  accounts      Account[]
+  products      Product[]
+  files         File[]
+
+  @@map("tenants")
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String
+  password String
+  name     String
+  role     String
+  status   String @default("active")
+  tenantId String @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([email, tenantId])
+  @@map("users")
+}
+
+model Contact {
+  id           String  @id @default(uuid())
+  firstName    String  @map("first_name")
+  lastName     String  @map("last_name")
+  email        String?
+  phone        String?
+  company      String?
+  jobTitle     String? @map("job_title")
+  leadSource   String? @map("lead_source")
+  tags         Json?
+  customFields Json?   @map("custom_fields")
+  tenantId     String  @map("tenant_id")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  healthMetrics HealthMetric[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("contacts")
+}
+
+model Lead {
+  id           String  @id @default(uuid())
+  firstName    String  @map("first_name")
+  lastName     String  @map("last_name")
+  email        String?
+  phone        String?
+  company      String?
+  jobTitle     String? @map("job_title")
+  leadSource   String? @map("lead_source")
+  status       String  @default("new")
+  score        Int?
+  assignedTo   String? @map("assigned_to")
+  customFields Json?   @map("custom_fields")
+  tenantId     String  @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("leads")
+}
+
+model Opportunity {
+  id            String    @id @default(uuid())
+  name          String
+  amount        Decimal?
+  stage         String
+  probability   Int?
+  expectedClose DateTime? @map("expected_close")
+  contactId     String?   @map("contact_id")
+  assignedTo    String?   @map("assigned_to")
+  customFields  Json?     @map("custom_fields")
+  tenantId      String    @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("opportunities")
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  status      String    @default("pending")
+  priority    String    @default("medium")
+  dueDate     DateTime? @map("due_date")
+  assignedTo  String?   @map("assigned_to")
+  contactId   String?   @map("contact_id")
+  tenantId    String    @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("tasks")
+}
+
+model Ticket {
+  id          String  @id @default(uuid())
+  subject     String
+  description String?
+  status      String  @default("open")
+  priority    String  @default("medium")
+  assignedTo  String? @map("assigned_to")
+  contactId   String? @map("contact_id")
+  tenantId    String  @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("tickets")
+}
+
+model HealthMetric {
+  id               String                @id @default(uuid())
+  score            Int
+  factors          Json
+  status           HealthMetricStatus
+  churnProbability Int                   @default(0) @map("churn_probability")
+  lastOutreach     DateTime?             @map("last_outreach")
+  contactId        String                @map("contact_id")
+  tenantId         String                @map("tenant_id")
+
+  contact Contact @relation(fields: [contactId], references: [id])
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("health_metrics")
+}
+
+model Activity {
+  id          String   @id @default(uuid())
+  type        String
+  description String?
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  userId      String   @map("user_id")
+  tenantId    String   @map("tenant_id")
+  metadata    Json?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("activities")
+}
+
+model Notification {
+  id       String  @id @default(uuid())
+  title    String
+  message  String
+  type     String
+  read     Boolean @default(false)
+  userId   String  @map("user_id")
+  tenantId String  @map("tenant_id")
+  metadata Json?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("notifications")
+}
+
+model Account {
+  id           String  @id @default(uuid())
+  name         String
+  industry     String?
+  website      String?
+  phone        String?
+  address      Json?
+  customFields Json?   @map("custom_fields")
+  tenantId     String  @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("accounts")
+}
+
+model Product {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  price       Decimal?
+  category    String?
+  active      Boolean @default(true)
+  tenantId    String  @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("products")
+}
+
+model File {
+  id         String @id @default(uuid())
+  filename   String
+  mimetype   String
+  size       Int
+  url        String
+  key        String
+  requestId  String @map("request_id")
+  entityType String @map("entity_type")
+  tenantId   String @map("tenant_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("files")
+}
+
+enum HealthMetricStatus {
+  healthy
+  at_risk
+  critical
+}

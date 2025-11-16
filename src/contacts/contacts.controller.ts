@@ -1,63 +1,36 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request, Query, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { Response } from 'express';
+import { Controller, Get, Post, Body, Param, Patch, Delete, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PermissionsGuard } from '../common/guards/permissions.guard';
-import { RequirePermissions } from '../common/decorators/permissions.decorator';
+import { TenantGuard } from '../auth/tenant.guard';
 import { ContactsService } from './contacts.service';
-import { ContactsImportService } from './contacts-import.service';
-import { CreateContactDto } from './dto/create-contact.dto';
-import { UpdateContactDto } from './dto/update-contact.dto';
+import { CreateContactDto } from '../common/dto/create-contact.dto';
 
-@Controller('api/v1/contacts')
-@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Controller('contacts')
+@UseGuards(JwtAuthGuard, TenantGuard)
 export class ContactsController {
-  constructor(
-    private contactsService: ContactsService,
-    private contactsImportService: ContactsImportService,
-  ) {}
+  constructor(private contactsService: ContactsService) {}
 
   @Post()
-  @RequirePermissions('contacts:create')
-  create(@Body() createContactDto: CreateContactDto, @Request() req: any) {
-    return this.contactsService.create(createContactDto, req.user.tenantId, req.user.sub);
+  create(@Request() req: any, @Body() createDto: CreateContactDto) {
+    return this.contactsService.create(req.tenantId, createDto);
   }
 
   @Get()
-  @RequirePermissions('contacts:read')
-  findAll(@Request() req: any, @Query() query: any) {
-    return this.contactsService.findAll(req.user.tenantId, query);
+  findAll(@Request() req: any) {
+    return this.contactsService.findAll(req.tenantId);
   }
 
   @Get(':id')
-  @RequirePermissions('contacts:read')
-  findOne(@Param('id') id: string, @Request() req: any) {
-    return this.contactsService.findOne(id, req.user.tenantId);
+  findOne(@Request() req: any, @Param('id') id: string) {
+    return this.contactsService.findOne(req.tenantId, id);
   }
 
   @Patch(':id')
-  @RequirePermissions('contacts:update')
-  update(@Param('id') id: string, @Body() updateContactDto: UpdateContactDto, @Request() req: any) {
-    return this.contactsService.update(id, updateContactDto, req.user.tenantId);
+  update(@Request() req: any, @Param('id') id: string, @Body() updateDto: Partial<CreateContactDto>) {
+    return this.contactsService.update(req.tenantId, id, updateDto);
   }
 
   @Delete(':id')
-  @RequirePermissions('contacts:delete')
-  remove(@Param('id') id: string, @Request() req: any) {
-    return this.contactsService.remove(id, req.user.tenantId);
-  }
-
-  @Post('import')
-  @UseInterceptors(FileInterceptor('file'))
-  async importCsv(@UploadedFile() file: any, @Request() req: any) {
-    return this.contactsImportService.importCsv(file, req.user.tenantId, req.user.userId);
-  }
-
-  @Get('export')
-  async exportCsv(@Request() req: any, @Res() res: Response) {
-    const csvContent = await this.contactsImportService.exportCsv(req.user.tenantId);
-    res.header('Content-Type', 'text/csv');
-    res.header('Content-Disposition', 'attachment; filename=contacts.csv');
-    res.send(csvContent);
+  remove(@Request() req: any, @Param('id') id: string) {
+    return this.contactsService.remove(req.tenantId, id);
   }
 }

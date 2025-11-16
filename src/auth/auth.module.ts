@@ -4,20 +4,18 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
-import { PermissionsService } from '../permissions/permissions.service';
-import { SecurityModule } from '../security/security.module';
+import { TenantGuard } from './tenant.guard';
 
 @Module({
   imports: [
     PassportModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'secret',
-      signOptions: { expiresIn: '24h' },
+      secret: process.env.JWT_SECRET,
+      signOptions: { expiresIn: '7d' },
     }),
-    SecurityModule,
   ],
-  providers: [AuthService, JwtStrategy, PermissionsService],
+  providers: [AuthService, JwtStrategy, TenantGuard],
   controllers: [AuthController],
-  exports: [AuthService],
+  exports: [AuthService, TenantGuard],
 })
 export class AuthModule {}

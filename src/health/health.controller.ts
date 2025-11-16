@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { PrismaService } from '../common/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('health')
 export class HealthController {
@@ -13,36 +13,14 @@ export class HealthController {
         status: 'ok',
         timestamp: new Date().toISOString(),
         database: 'connected',
-        uptime: process.uptime(),
       };
     } catch (error) {
       return {
         status: 'error',
         timestamp: new Date().toISOString(),
         database: 'disconnected',
-        error: error.message,
+        error: error instanceof Error ? error.message : 'Unknown error',
       };
     }
-  }
-
-  @Get('metrics')
-  async getMetrics() {
-    const memoryUsage = process.memoryUsage();
-    const uptime = process.uptime();
-    
-    return {
-      timestamp: new Date().toISOString(),
-      uptime: uptime,
-      memory: {
-        rss: memoryUsage.rss,
-        heapTotal: memoryUsage.heapTotal,
-        heapUsed: memoryUsage.heapUsed,
-        external: memoryUsage.external,
-      },
-      cpu: process.cpuUsage(),
-      version: process.version,
-      platform: process.platform,
-      arch: process.arch,
-    };
   }
 }

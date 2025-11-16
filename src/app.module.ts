@@ -1,71 +1,48 @@
 import { Module } from '@nestjs/common';
-import { ScheduleModule } from '@nestjs/schedule';
-import { PrismaModule } from './common/prisma/prisma.module';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ContactsModule } from './contacts/contacts.module';
 import { LeadsModule } from './leads/leads.module';
-// import { OpportunitiesModule } from './opportunities/opportunities.module';
+import { OpportunitiesModule } from './opportunities/opportunities.module';
 import { TasksModule } from './tasks/tasks.module';
 import { TicketsModule } from './tickets/tickets.module';
-import { UsersModule } from './users/users.module';
-import { TenantsModule } from './tenants/tenants.module';
-import { ReportsModule } from './reports/reports.module';
+import { HealthMetricsModule } from './health-metrics/health-metrics.module';
 import { ActivitiesModule } from './activities/activities.module';
-import { WorkflowsModule } from './workflows/workflows.module';
-import { RemindersModule } from './reminders/reminders.module';
-import { PortalModule } from './portal/portal.module';
 import { AnalyticsModule } from './analytics/analytics.module';
-import { CommunicationsModule } from './communications/communications.module';
 import { FilesModule } from './files/files.module';
-import { WebhooksModule } from './webhooks/webhooks.module';
-import { IntegrationsModule } from './integrations/integrations.module';
-import { DocsController } from './docs/docs.controller';
-import { HealthModule } from './health/health.module';
-import { AuditModule } from './audit/audit.module';
-import { GdprModule } from './gdpr/gdpr.module';
-import { WebSocketModule } from './websocket/websocket.module';
 import { NotificationsModule } from './notifications/notifications.module';
-import { RealtimeModule } from './realtime/realtime.module';
-import { MetricsModule } from './metrics/metrics.module';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { AccountsModule } from './accounts/accounts.module';
+import { ProductsModule } from './products/products.module';
+import { WebsocketModule } from './websocket/websocket.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     PrismaModule,
-    MetricsModule,
     AuthModule,
     ContactsModule,
     LeadsModule,
-    // OpportunitiesModule,
+    OpportunitiesModule,
     TasksModule,
     TicketsModule,
-    UsersModule,
-    TenantsModule,
-    ReportsModule,
+    HealthMetricsModule,
     ActivitiesModule,
-    WorkflowsModule,
-    RemindersModule,
-    PortalModule,
     AnalyticsModule,
-    CommunicationsModule,
     FilesModule,
-    WebhooksModule,
-    IntegrationsModule,
-    HealthModule,
-    AuditModule,
-    GdprModule,
-    WebSocketModule,
     NotificationsModule,
-    RealtimeModule,
-  ],
-  controllers: [DocsController],
-  providers: [
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: LoggingInterceptor,
-    },
+    AccountsModule,
+    ProductsModule,
+    WebsocketModule,
+    HealthModule,
   ],
 })
 export class AppModule {}

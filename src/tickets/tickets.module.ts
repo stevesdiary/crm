@@ -3,8 +3,7 @@ import { TicketsService } from './tickets.service';
 import { TicketsController } from './tickets.controller';
 
 @Module({
-  providers: [TicketsService],
   controllers: [TicketsController],
-  exports: [TicketsService],
+  providers: [TicketsService],
 })
 export class TicketsModule {}
