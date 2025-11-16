@@ -1,0 +1,40 @@
+import { IsString, IsEmail, IsOptional, IsObject } from 'class-validator';
+
+export class CreateContactDto {
+  @IsString()
+  firstName!: string;
+
+  @IsString()
+  lastName!: string;
+
+  @IsEmail()
+  @IsOptional()
+  email?: string;
+
+  @IsString()
+  @IsOptional()
+  phone?: string;
+
+  @IsString()
+  @IsOptional()
+  company?: string;
+
+  @IsString()
+  @IsOptional()
+  jobTitle?: string;
+
+  @IsString()
+  @IsOptional()
+  leadSource?: string;
+
+  @IsObject()
+  @IsOptional()
+  tags?: any;
+
+  @IsObject()
+  @IsOptional()
+  customFields?: any;
+
+  @IsString()
+  tenantId!: string;
+}

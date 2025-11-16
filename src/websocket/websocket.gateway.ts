@@ -1,108 +1,50 @@
 import {
-  WebSocketGateway as WSGateway,
+  WebSocketGateway,
   WebSocketServer,
   SubscribeMessage,
   OnGatewayConnection,
   OnGatewayDisconnect,
-  MessageBody,
-  ConnectedSocket,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { JwtService } from '@nestjs/jwt';
-import { Injectable } from '@nestjs/common';
 
-@Injectable()
-@WSGateway({
-  cors: { origin: '*' },
-  namespace: '/ws',
+@WebSocketGateway({
+  cors: {
+    origin: '*',
+  },
 })
-export class WebSocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
-  @WebSocketServer() server: Server;
-  private connectedClients = new Map<string, { socket: Socket; tenantId: string; userId: string }>();
+export class WebsocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
+  @WebSocketServer()
+  server!: Server;
 
-  constructor(private jwtService: JwtService) {}
-
-  async handleConnection(client: Socket) {
-    try {
-      const token = client.handshake.auth.token;
-      const payload = this.jwtService.verify(token);
-      
-      this.connectedClients.set(client.id, {
-        socket: client,
-        tenantId: payload.tenantId,
-        userId: payload.sub,
-      });
-
-      client.join(`tenant:${payload.tenantId}`);
-      client.join(`user:${payload.sub}`);
-    } catch (error) {
-      client.disconnect();
-    }
+  handleConnection(client: Socket) {
+    console.log(`Client connected: ${client.id}`);
   }
 
   handleDisconnect(client: Socket) {
-    this.connectedClients.delete(client.id);
+    console.log(`Client disconnected: ${client.id}`);
   }
 
-  @SubscribeMessage('join-room')
-  handleJoinRoom(@MessageBody() data: { room: string }, @ConnectedSocket() client: Socket) {
-    const clientData = this.connectedClients.get(client.id);
-    if (clientData) {
-      client.join(`${clientData.tenantId}:${data.room}`);
-    }
+  @SubscribeMessage('join-tenant')
+  handleJoinTenant(client: Socket, tenantId: string) {
+    client.join(`tenant-${tenantId}`);
+    return { event: 'joined-tenant', data: tenantId };
   }
 
-  @SubscribeMessage('leave-room')
-  handleLeaveRoom(@MessageBody() data: { room: string }, @ConnectedSocket() client: Socket) {
-    const clientData = this.connectedClients.get(client.id);
-    if (clientData) {
-      client.leave(`${clientData.tenantId}:${data.room}`);
-    }
+  @SubscribeMessage('leave-tenant')
+  handleLeaveTenant(client: Socket, tenantId: string) {
+    client.leave(`tenant-${tenantId}`);
+    return { event: 'left-tenant', data: tenantId };
   }
 
-  sendNotification(tenantId: string, userId: string, notification: any) {
-    this.server.to(`user:${userId}`).emit('notification', notification);
+  emitToTenant(tenantId: string, event: string, data: any) {
+    this.server.to(`tenant-${tenantId}`).emit(event, data);
   }
 
-  sendTenantNotification(tenantId: string, notification: any) {
-    this.server.to(`tenant:${tenantId}`).emit('notification', notification);
+  emitNotification(tenantId: string, notification: any) {
+    this.emitToTenant(tenantId, 'notification', notification);
   }
 
-  sendUpdate(tenantId: string, room: string, update: any) {
-    this.server.to(`${tenantId}:${room}`).emit('update', update);
-  }
-
-  @SubscribeMessage('edit-start')
-  handleEditStart(@MessageBody() data: { recordId: string; field: string }, @ConnectedSocket() client: Socket) {
-    const clientData = this.connectedClients.get(client.id);
-    if (clientData) {
-      client.to(`${clientData.tenantId}:record:${data.recordId}`).emit('edit-lock', {
-        field: data.field,
-        userId: clientData.userId,
-      });
-    }
-  }
-
-  @SubscribeMessage('edit-change')
-  handleEditChange(@MessageBody() data: { recordId: string; field: string; value: any }, @ConnectedSocket() client: Socket) {
-    const clientData = this.connectedClients.get(client.id);
-    if (clientData) {
-      client.to(`${clientData.tenantId}:record:${data.recordId}`).emit('edit-change', {
-        field: data.field,
-        value: data.value,
-        userId: clientData.userId,
-      });
-    }
-  }
-
-  @SubscribeMessage('edit-end')
-  handleEditEnd(@MessageBody() data: { recordId: string; field: string }, @ConnectedSocket() client: Socket) {
-    const clientData = this.connectedClients.get(client.id);
-    if (clientData) {
-      client.to(`${clientData.tenantId}:record:${data.recordId}`).emit('edit-unlock', {
-        field: data.field,
-        userId: clientData.userId,
-      });
-    }
+  emitDataUpdate(tenantId: string, type: string, data: any) {
+    this.emitToTenant(tenantId, 'data-update', { type, data });
   }
 }

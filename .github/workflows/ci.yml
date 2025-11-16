@@ -151,41 +151,82 @@ jobs:
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    environment: production
+  # Choose one deployment option below:
+  
+  # # Option 1: Deploy to VPS/Server via SSH
+  # deploy-vps:
+  #   needs: build
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
+  #   environment: production
     
-    steps:
-    - uses: actions/checkout@v4
+  #   steps:
+  #   - name: Deploy to VPS
+  #     uses: appleboy/ssh-action@v1.0.0
+  #     with:
+  #       host: ${{ secrets.HOST }}
+  #       username: ${{ secrets.USERNAME }}
+  #       key: ${{ secrets.SSH_KEY }}
+  #       script: |
+  #         cd /path/to/your/app
+  #         git pull origin main
+  #         npm ci
+  #         npm run build
+  #         pm2 restart crm-api
+  
+  # # Option 2: Deploy to Heroku
+  # deploy-heroku:
+  #   needs: build
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
     
-    - name: Configure AWS credentials
-      uses: aws-actions/configure-aws-credentials@v4
-      with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        aws-region: us-east-1
+  #   steps:
+  #   - uses: actions/checkout@v4
+  #   - uses: akhileshns/heroku-deploy@v3.12.14
+  #     with:
+  #       heroku_api_key: ${{ secrets.HEROKU_API_KEY }}
+  #       heroku_app_name: "your-app-name"
+  #       heroku_email: "your-email@example.com"
+  
+  # # Option 3: Deploy to Railway
+  # deploy-railway:
+  #   needs: build
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
     
-    - name: Deploy to ECS
-      run: |
-        aws ecs update-service \
-          --cluster crm-cluster \
-          --service crm-service \
-          --force-new-deployment
+  #   steps:
+  #   - uses: actions/checkout@v4
+  #   - uses: railwayapp/cli@v3
+  #     with:
+  #       railway_token: ${{ secrets.RAILWAY_TOKEN }}
+  #   - run: railway up
+  
+  # # Option 4: Deploy to DigitalOcean App Platform
+  # deploy-digitalocean:
+    # needs: build
+    # runs-on: ubuntu-latest
+    # if: github.ref == 'refs/heads/main'
     
-    - name: Wait for deployment
-      run: |
-        aws ecs wait services-stable \
-          --cluster crm-cluster \
-          --services crm-service
+    # steps:
+    # - uses: actions/checkout@v4
+    # - name: Deploy to DO App Platform
+    #   uses: digitalocean/app_action@v1.1.5
+    #   with:
+    #     app_name: crm-api
+    #     token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+  
+    # needs: build
+    # runs-on: ubuntu-latest
+    # if: github.ref == 'refs/heads/main'
     
-    - name: Notify Slack
-      if: always()
-      uses: 8398a7/action-slack@v3
-      with:
-        status: ${{ job.status }}
-        text: 'Deployment to production ${{ job.status }}'
-        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
-      env:
-        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
+    # steps:
+    # - uses: actions/checkout@v4
+    # - uses: amondnet/vercel-action@v25
+    #   with:
+    #     vercel-token: ${{ secrets.VERCEL_TOKEN }}
+    #     vercel-org-id: ${{ secrets.ORG_ID }}
+    #     vercel-project-id: ${{ secrets.PROJECT_ID }}
+    #     vercel-args: '--prod'
+  
+  # Option 6: No deployment (CI only)
+  # Simply remove this entire deploy job
