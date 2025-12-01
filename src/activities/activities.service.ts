@@ -1,30 +1,29 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { ActivitiesRepository } from './activities.repository';
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly activitiesRepository: ActivitiesRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.activity.create({
-      data: { ...data, tenantId },
-    });
+    return this.activitiesRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string, entityType?: string, entityId?: string) {
-    return this.prisma.activity.findMany({
-      where: { 
-        tenantId,
-        ...(entityType && { entityType }),
-        ...(entityId && { entityId }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    if (entityType && entityId) {
+      return this.activitiesRepository.findByEntity(tenantId, entityType, entityId);
+    }
+    if (entityType) {
+      return this.activitiesRepository.findByType(tenantId, entityType);
+    }
+    return this.activitiesRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.activity.findFirst({
-      where: { id, tenantId },
-    });
+    return this.activitiesRepository.findOne(tenantId, id);
+  }
+
+  async findByUser(tenantId: string, userId: string) {
+    return this.activitiesRepository.findByUser(tenantId, userId);
   }
 }
