@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { PrismaService } from '../prisma/prisma.service';
+import { FilesRepository } from './files.repository';
 
 @Injectable()
 export class FilesService {
@@ -10,8 +10,8 @@ export class FilesService {
   private bucketName: string;
 
   constructor(
-    private configService: ConfigService,
-    private prisma: PrismaService
+    private readonly configService: ConfigService,
+    private readonly filesRepository: FilesRepository,
   ) {
     this.s3Client = new S3Client({
       endpoint: 'https://s3.us-west-000.backblazeb2.com',
@@ -39,18 +39,23 @@ export class FilesService {
     await this.s3Client.send(command);
     const url = `https://s3.us-west-000.backblazeb2.com/${this.bucketName}/${key}`;
     
-    return this.prisma.file.create({
-      data: {
-        filename: file.originalname,
-        mimetype: file.mimetype,
-        size: file.size,
-        url,
-        key,
-        requestId,
-        entityType,
-        tenantId,
-      },
+    return this.filesRepository.create(tenantId, {
+      filename: file.originalname,
+      mimetype: file.mimetype,
+      size: file.size,
+      url,
+      key,
+      requestId,
+      entityType,
     });
+  }
+
+  async findAll(tenantId: string) {
+    return this.filesRepository.findAll(tenantId);
+  }
+
+  async findByEntity(tenantId: string, entityType: string, requestId: string) {
+    return this.filesRepository.findByEntity(tenantId, entityType, requestId);
   }
 
   async deleteFile(key: string): Promise<void> {
