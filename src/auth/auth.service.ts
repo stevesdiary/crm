@@ -93,4 +93,32 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
     };
   }
+
+  async getAllTenants() {
+    const tenants = await this.prisma.tenant.findMany({
+      select: {
+        id: true,
+        name: true,
+        domain: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            users: true,
+            contacts: true,
+            leads: true,
+            opportunities: true,
+            tasks: true,
+            tickets: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return tenants;
+  }
 }

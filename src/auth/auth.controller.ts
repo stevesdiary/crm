@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UsePipes } from '@nestjs/common';
+import { Controller, Post, Body, UsePipes, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ZodValidationPipe } from '../common/validation';
 import { registerSchema, RegisterDto, registerTenantSchema, RegisterTenantDto } from '../common/validation/schemas';
@@ -32,5 +32,10 @@ export class AuthController {
     }
     
     return this.authService.login(user);
+  }
+
+  @Get('tenants')
+  async getAllTenants() {
+    return this.authService.getAllTenants();
   }
 }
