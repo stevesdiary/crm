@@ -1,43 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsRepository } from './notifications.repository';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly notificationsRepository: NotificationsRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.notification.create({
-      data: { ...data, tenantId },
-    });
+    return this.notificationsRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string, userId?: string) {
-    return this.prisma.notification.findMany({
-      where: { 
-        tenantId,
-        ...(userId && { userId }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    if (userId) {
+      return this.notificationsRepository.findByUser(tenantId, userId);
+    }
+    return this.notificationsRepository.findAll(tenantId);
   }
 
   async markAsRead(tenantId: string, id: string) {
-    return this.prisma.notification.updateMany({
-      where: { id, tenantId },
-      data: { read: true },
-    });
+    return this.notificationsRepository.markAsRead(tenantId, id);
   }
 
   async markAllAsRead(tenantId: string, userId: string) {
-    return this.prisma.notification.updateMany({
-      where: { tenantId, userId },
-      data: { read: true },
-    });
+    await this.notificationsRepository.markAllAsRead(tenantId, userId);
   }
 
   async getUnreadCount(tenantId: string, userId: string) {
-    return this.prisma.notification.count({
-      where: { tenantId, userId, read: false },
-    });
+    return this.notificationsRepository.count(tenantId, { userId, read: false });
+  }
+
+  async findUnread(tenantId: string, userId: string) {
+    return this.notificationsRepository.findUnread(tenantId, userId);
   }
 }
