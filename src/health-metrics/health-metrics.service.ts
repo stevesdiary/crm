@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { HealthMetricStatus } from '@prisma/client';
+import { HealthMetricsRepository } from './health-metrics.repository';
 
 @Injectable()
 export class HealthMetricsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly healthMetricsRepository: HealthMetricsRepository) {}
 
   async create(tenantId: string, data: {
     score: number;
@@ -13,31 +13,30 @@ export class HealthMetricsService {
     churnProbability?: number;
     contactId: string;
   }) {
-    return this.prisma.healthMetric.create({
-      data: { ...data, tenantId },
-      include: { contact: true },
-    });
+    return this.healthMetricsRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.healthMetric.findMany({
-      where: { tenantId },
-      include: { contact: true },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.healthMetricsRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.healthMetric.findFirst({
-      where: { id, tenantId },
-      include: { contact: true },
-    });
+    return this.healthMetricsRepository.findOne(tenantId, id);
   }
 
   async update(tenantId: string, id: string, data: any) {
-    return this.prisma.healthMetric.updateMany({
-      where: { id, tenantId },
-      data,
-    });
+    return this.healthMetricsRepository.update(tenantId, id, data);
+  }
+
+  async findByContact(tenantId: string, contactId: string) {
+    return this.healthMetricsRepository.findByContact(tenantId, contactId);
+  }
+
+  async findByStatus(tenantId: string, status: HealthMetricStatus) {
+    return this.healthMetricsRepository.findByStatus(tenantId, status);
+  }
+
+  async findAtRisk(tenantId: string) {
+    return this.healthMetricsRepository.findAtRisk(tenantId);
   }
 }
