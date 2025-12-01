@@ -1,39 +1,39 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { LeadsRepository } from './leads.repository';
 
 @Injectable()
 export class LeadsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly leadsRepository: LeadsRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.lead.create({
-      data: { ...data, tenantId },
-    });
+    return this.leadsRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.lead.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.leadsRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.lead.findFirst({
-      where: { id, tenantId },
-    });
+    return this.leadsRepository.findOne(tenantId, id);
   }
 
   async update(tenantId: string, id: string, data: any) {
-    return this.prisma.lead.updateMany({
-      where: { id, tenantId },
-      data,
-    });
+    return this.leadsRepository.update(tenantId, id, data);
   }
 
   async remove(tenantId: string, id: string) {
-    return this.prisma.lead.deleteMany({
-      where: { id, tenantId },
-    });
+    return this.leadsRepository.delete(tenantId, id);
+  }
+
+  async findByStatus(tenantId: string, status: string) {
+    return this.leadsRepository.findByStatus(tenantId, status);
+  }
+
+  async findByAssignee(tenantId: string, assignedTo: string) {
+    return this.leadsRepository.findByAssignee(tenantId, assignedTo);
+  }
+
+  async updateScore(tenantId: string, id: string, score: number) {
+    return this.leadsRepository.updateScore(tenantId, id, score);
   }
 }

@@ -1,9 +1,13 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module';
 import { LeadsService } from './leads.service';
 import { LeadsController } from './leads.controller';
+import { LeadsRepository } from './leads.repository';
 
 @Module({
+  imports: [PrismaModule],
   controllers: [LeadsController],
-  providers: [LeadsService],
+  providers: [LeadsService, LeadsRepository],
+  exports: [LeadsService, LeadsRepository],
 })
 export class LeadsModule {}
