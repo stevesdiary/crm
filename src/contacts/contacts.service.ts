@@ -1,39 +1,39 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { ContactsRepository } from './contacts.repository';
 
 @Injectable()
 export class ContactsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly contactsRepository: ContactsRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.contact.create({
-      data: { ...data, tenantId },
-    });
+    return this.contactsRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.contact.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.contactsRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.contact.findFirst({
-      where: { id, tenantId },
-    });
+    return this.contactsRepository.findOne(tenantId, id);
   }
 
   async update(tenantId: string, id: string, data: any) {
-    return this.prisma.contact.updateMany({
-      where: { id, tenantId },
-      data,
-    });
+    return this.contactsRepository.update(tenantId, id, data);
   }
 
   async remove(tenantId: string, id: string) {
-    return this.prisma.contact.deleteMany({
-      where: { id, tenantId },
-    });
+    return this.contactsRepository.delete(tenantId, id);
+  }
+
+  async findByEmail(tenantId: string, email: string) {
+    return this.contactsRepository.findByEmail(tenantId, email);
+  }
+
+  async findByCompany(tenantId: string, company: string) {
+    return this.contactsRepository.findByCompany(tenantId, company);
+  }
+
+  async searchByName(tenantId: string, searchTerm: string) {
+    return this.contactsRepository.searchByName(tenantId, searchTerm);
   }
 }
