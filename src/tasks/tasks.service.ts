@@ -1,33 +1,35 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { TasksRepository } from './tasks.repository';
 
 @Injectable()
 export class TasksService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly tasksRepository: TasksRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.task.create({
-      data: { ...data, tenantId },
-    });
+    return this.tasksRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.task.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.tasksRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.task.findFirst({
-      where: { id, tenantId },
-    });
+    return this.tasksRepository.findOne(tenantId, id);
   }
 
   async update(tenantId: string, id: string, data: any) {
-    return this.prisma.task.updateMany({
-      where: { id, tenantId },
-      data,
-    });
+    return this.tasksRepository.update(tenantId, id, data);
+  }
+
+  async findByStatus(tenantId: string, status: string) {
+    return this.tasksRepository.findByStatus(tenantId, status);
+  }
+
+  async findByAssignee(tenantId: string, assignedTo: string) {
+    return this.tasksRepository.findByAssignee(tenantId, assignedTo);
+  }
+
+  async findOverdue(tenantId: string) {
+    return this.tasksRepository.findOverdue(tenantId);
   }
 }

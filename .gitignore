@@ -9,3 +9,4 @@ dist/
 .env.production
 .env.production.local
 client/
+.DS_Store
