@@ -1,43 +1,41 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { ProductsRepository } from './products.repository';
 
 @Injectable()
 export class ProductsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly productsRepository: ProductsRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.product.create({
-      data: { ...data, tenantId },
-    });
+    return this.productsRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string, active?: boolean) {
-    return this.prisma.product.findMany({
-      where: { 
-        tenantId,
-        ...(active !== undefined && { active }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    if (active !== undefined) {
+      return active
+        ? this.productsRepository.findActive(tenantId)
+        : this.productsRepository.findAll(tenantId, { where: { active: false } });
+    }
+    return this.productsRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.product.findFirst({
-      where: { id, tenantId },
-    });
+    return this.productsRepository.findOne(tenantId, id);
   }
 
   async update(tenantId: string, id: string, data: any) {
-    return this.prisma.product.updateMany({
-      where: { id, tenantId },
-      data,
-    });
+    return this.productsRepository.update(tenantId, id, data);
   }
 
   async remove(tenantId: string, id: string) {
-    return this.prisma.product.updateMany({
-      where: { id, tenantId },
-      data: { active: false },
-    });
+    // Soft delete by setting active to false
+    return this.productsRepository.update(tenantId, id, { active: false });
+  }
+
+  async findByCategory(tenantId: string, category: string) {
+    return this.productsRepository.findByCategory(tenantId, category);
+  }
+
+  async searchByName(tenantId: string, searchTerm: string) {
+    return this.productsRepository.searchByName(tenantId, searchTerm);
   }
 }
