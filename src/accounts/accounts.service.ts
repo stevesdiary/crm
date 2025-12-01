@@ -1,39 +1,35 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { AccountsRepository } from './accounts.repository';
 
 @Injectable()
 export class AccountsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly accountsRepository: AccountsRepository) {}
 
   async create(tenantId: string, data: any) {
-    return this.prisma.account.create({
-      data: { ...data, tenantId },
-    });
+    return this.accountsRepository.create(tenantId, data);
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.account.findMany({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.accountsRepository.findAll(tenantId);
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.account.findFirst({
-      where: { id, tenantId },
-    });
+    return this.accountsRepository.findOne(tenantId, id);
   }
 
   async update(tenantId: string, id: string, data: any) {
-    return this.prisma.account.updateMany({
-      where: { id, tenantId },
-      data,
-    });
+    return this.accountsRepository.update(tenantId, id, data);
   }
 
   async remove(tenantId: string, id: string) {
-    return this.prisma.account.deleteMany({
-      where: { id, tenantId },
-    });
+    return this.accountsRepository.delete(tenantId, id);
+  }
+
+  async findByIndustry(tenantId: string, industry: string) {
+    return this.accountsRepository.findByIndustry(tenantId, industry);
+  }
+
+  async searchByName(tenantId: string, searchTerm: string) {
+    return this.accountsRepository.searchByName(tenantId, searchTerm);
   }
 }
