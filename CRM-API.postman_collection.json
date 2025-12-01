@@ -41,8 +41,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register-tenant",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "register-tenant"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register-tenant"
+              ]
             }
           },
           "event": [
@@ -76,8 +81,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/signup",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "signup"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
             }
           }
         },
@@ -97,8 +107,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           },
           "event": [
@@ -114,6 +129,23 @@
               }
             }
           ]
+        },
+        {
+          "name": "Get All Tenants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/tenants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "tenants"
+              ]
+            }
+          }
         }
       ]
     },
@@ -140,8 +172,12 @@
             },
             "url": {
               "raw": "{{baseUrl}}/accounts",
-              "host": ["{{baseUrl}}"],
-              "path": ["accounts"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
             }
           }
         },
@@ -157,8 +193,12 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/accounts?tenantId={{tenantId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["accounts"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ],
               "query": [
                 {
                   "key": "tenantId",
@@ -193,8 +233,12 @@
             },
             "url": {
               "raw": "{{baseUrl}}/contacts",
-              "host": ["{{baseUrl}}"],
-              "path": ["contacts"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
             }
           }
         },
@@ -210,8 +254,12 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/contacts",
-              "host": ["{{baseUrl}}"],
-              "path": ["contacts"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
             }
           }
         }
@@ -240,8 +288,12 @@
             },
             "url": {
               "raw": "{{baseUrl}}/leads",
-              "host": ["{{baseUrl}}"],
-              "path": ["leads"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "leads"
+              ]
             }
           }
         },
@@ -257,8 +309,12 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/leads",
-              "host": ["{{baseUrl}}"],
-              "path": ["leads"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "leads"
+              ]
             }
           }
         }
@@ -287,8 +343,12 @@
             },
             "url": {
               "raw": "{{baseUrl}}/tasks",
-              "host": ["{{baseUrl}}"],
-              "path": ["tasks"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ]
             }
           }
         },
@@ -304,8 +364,12 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/tasks",
-              "host": ["{{baseUrl}}"],
-              "path": ["tasks"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tasks"
+              ]
             }
           }
         }
