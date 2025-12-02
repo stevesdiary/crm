@@ -3,6 +3,9 @@ import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { PrismaModule } from './prisma/prisma.module';
+import { RedisModule } from './redis/redis.module';
+import { EmailModule } from './email/email.module';
+import { ChatModule } from './chat/chat.module';
 import { AuthModule } from './auth/auth.module';
 import { ContactsModule } from './contacts/contacts.module';
 import { LeadsModule } from './leads/leads.module';
@@ -31,6 +34,9 @@ import { RolesGuard } from './common/guards/roles.guard';
       },
     ]),
     PrismaModule,
+    RedisModule,
+    EmailModule,
+    ChatModule,
     AuthModule,
     ContactsModule,
     LeadsModule,
