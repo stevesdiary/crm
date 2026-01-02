@@ -28,23 +28,31 @@ model Tenant {
   accounts      Account[]
   products      Product[]
   files         File[]
+  conversations Conversation[]
+  conversationParticipants ConversationParticipant[]
+  messages      Message[]
 
   @@map("tenants")
 }
 
 model User {
-  id       String @id @default(uuid())
-  email    String
-  password String
-  name     String
-  role     String
-  status   String @default("active")
-  tenantId String @map("tenant_id")
+  id              String    @id @default(uuid())
+  email           String
+  password        String
+  name            String
+  role            String
+  status          String    @default("active")
+  tenantId        String    @map("tenant_id")
+  emailVerified   Boolean   @default(false) @map("email_verified")
+  emailVerifiedAt DateTime? @map("email_verified_at")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+
+  conversationParticipants ConversationParticipant[]
+  messagesSent             Message[]
 
   @@unique([email, tenantId])
   @@map("users")
@@ -265,4 +273,51 @@ enum HealthMetricStatus {
   healthy
   at_risk
   critical
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+  type      String   @default("direct") // direct, group
+  name      String?  // For group chats
+  tenantId  String   @map("tenant_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant                    @relation(fields: [tenantId], references: [id])
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String   @id @default(uuid())
+  conversationId String   @map("conversation_id")
+  userId         String   @map("user_id")
+  tenantId       String   @map("tenant_id")
+  joinedAt       DateTime @default(now()) @map("joined_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+
+  @@unique([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  content        String
+  conversationId String   @map("conversation_id")
+  senderId       String   @map("sender_id")
+  tenantId       String   @map("tenant_id")
+  readBy         Json?    // Array of user IDs who read the message
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User         @relation(fields: [senderId], references: [id])
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+
+  @@map("messages")
 }

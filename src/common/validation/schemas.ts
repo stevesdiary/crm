@@ -133,6 +133,23 @@ export const registerTenantSchema = z.object({
   domain: z.string().min(1).max(100),
 });
 
+// OTP verification schemas
+export const sendOTPSchema = z.object({
+  email: z.string().email(),
+  tenantId: uuidSchema,
+});
+
+export const verifyOTPSchema = z.object({
+  email: z.string().email(),
+  otp: z.string().length(6),
+  tenantId: uuidSchema,
+});
+
+export const resendOTPSchema = z.object({
+  email: z.string().email(),
+  tenantId: uuidSchema,
+});
+
 // Export types
 export type CreateContactDto = z.infer<typeof createContactSchema>;
 export type UpdateContactDto = z.infer<typeof updateContactSchema>;
@@ -151,5 +168,8 @@ export type UpdateProductDto = z.infer<typeof updateProductSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RegisterDto = z.infer<typeof registerSchema>;
 export type RegisterTenantDto = z.infer<typeof registerTenantSchema>;
+export type SendOTPDto = z.infer<typeof sendOTPSchema>;
+export type VerifyOTPDto = z.infer<typeof verifyOTPSchema>;
+export type ResendOTPDto = z.infer<typeof resendOTPSchema>;
 export type TenantIdDto = z.infer<typeof tenantIdSchema>;
 export type IdParamDto = z.infer<typeof idParamSchema>;
