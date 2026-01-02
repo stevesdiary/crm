@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, UseGuards, Request, Patch } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/tenant.guard';
 import { TasksService } from './tasks.service';
@@ -21,5 +21,10 @@ export class TasksController {
   @Get(':id')
   findOne(@Request() req: any, @Param('id') id: string) {
     return this.tasksService.findOne(req.tenantId, id);
+  }
+
+  @Patch(':id')
+  update(@Request() req: any, @Param('id') id: string, @Body() updateDto: any) {
+    return this.tasksService.update(req.tenantId, id, updateDto);
   }
 }
