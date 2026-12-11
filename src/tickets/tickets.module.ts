@@ -1,13 +1,14 @@
 import { Module } from '@nestjs/common';
-import { PrismaModule } from '../prisma/prisma.module';
+import { IntegrationsModule } from '../integrations/integrations.module';
 import { TicketsService } from './tickets.service';
 import { TicketsController } from './tickets.controller';
 import { TicketsRepository } from './tickets.repository';
+import { SlaService } from './sla.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [IntegrationsModule],
   controllers: [TicketsController],
-  providers: [TicketsService, TicketsRepository],
-  exports: [TicketsService, TicketsRepository],
+  providers: [TicketsService, TicketsRepository, SlaService],
+  exports: [TicketsService, TicketsRepository, SlaService],
 })
 export class TicketsModule {}
