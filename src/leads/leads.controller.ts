@@ -4,9 +4,10 @@ import { TenantGuard } from '../auth/tenant.guard';
 import { LeadsService } from './leads.service';
 import { CreateLeadDto } from '../common/dto/create-lead.dto';
 import { Roles } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 
 @Controller('leads')
-@UseGuards(JwtAuthGuard, TenantGuard)
+@UseGuards(JwtAuthGuard, TenantGuard, RolesGuard)
 export class LeadsController {
   constructor(private leadsService: LeadsService) {}
 
