@@ -43,6 +43,5 @@ export class CreateLeadDto {
   @IsOptional()
   customFields?: any;
 
-  @IsString()
-  tenantId!: string;
+  // tenantId is never accepted from the client; it comes from the JWT
 }
