@@ -4,7 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
-import * as bcrypt from 'bcrypt';
+import { dummyVerify, hashPassword, verifyPassword } from '../common/password';
+import { randomInt } from 'crypto';
 import { RegisterDto, RegisterTenantDto } from '../common/validation/schemas';
 
 @Injectable()
@@ -33,7 +34,7 @@ export class AuthService {
       },
     });
 
-    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+    const hashedPassword = await hashPassword(registerDto.password);
     
     const user = await this.prisma.user.create({
       data: {
@@ -45,15 +46,20 @@ export class AuthService {
       },
     });
 
-    // Send OTP for email verification
-    await this.sendVerificationOTP(user.email, user.tenantId, user.name);
+    // Send OTP for email verification. The workspace already exists, so a mail problem must not fail signup.
+    let message = 'Registration successful. Please check your email for verification code.';
+    try {
+      await this.sendVerificationOTP(user.email, user.tenantId, user.name);
+    } catch {
+      message = 'Your workspace is ready. We could not send the verification email just now; you can request it again later.';
+    }
 
     const { password, ...userResult } = user;
     return {
       tenant,
       user: userResult,
       access_token: this.jwtService.sign({ email: user.email, sub: user.id, tenantId: user.tenantId }),
-      message: 'Registration successful. Please check your email for verification code.',
+      message,
     };
   }
 
@@ -66,7 +72,7 @@ export class AuthService {
       throw new ConflictException('User already exists');
     }
 
-    const hashedPassword = await bcrypt.hash(signupDto.password, 10);
+    const hashedPassword = await hashPassword(signupDto.password);
     
     const user = await this.prisma.user.create({
       data: {
@@ -85,13 +91,36 @@ export class AuthService {
     };
   }
 
-  async validateUser(email: string, password: string, tenantId: string) {
+  /** Accepts a tenant id (uuid) or a tenant domain, so the login form can use the workspace domain. */
+  private async resolveTenantId(idOrDomain: string): Promise<string | null> {
+    const tenant = await this.prisma.tenant.findFirst({
+      where: { OR: [{ id: idOrDomain }, { domain: idOrDomain.toLowerCase() }] },
+      select: { id: true },
+    });
+    return tenant?.id ?? null;
+  }
+
+  async validateUser(email: string, password: string, tenantIdOrDomain: string) {
+    const tenantId = await this.resolveTenantId(tenantIdOrDomain);
+    if (!tenantId) return null;
     const user = await this.prisma.user.findFirst({
       where: { email, tenantId },
     });
 
-    if (user && await bcrypt.compare(password, user.password)) {
-      const { password, ...result } = user;
+    if (!user) {
+      await dummyVerify(password);
+      return null;
+    }
+
+    const { valid, needsRehash } = await verifyPassword(user.password, password);
+    if (valid && user.status === 'active') {
+      if (needsRehash) {
+        // Upgrade legacy bcrypt (or weaker argon2 params) to the current Argon2id profile
+        hashPassword(password)
+          .then((hash) => this.prisma.user.update({ where: { id: user.id }, data: { password: hash } }))
+          .catch(() => undefined);
+      }
+      const { password: _omit, ...result } = user;
       return result;
     }
     return null;
@@ -101,7 +130,17 @@ export class AuthService {
     const payload = { email: user.email, sub: user.id, tenantId: user.tenantId };
     return {
       access_token: this.jwtService.sign(payload),
+      user,
     };
+  }
+
+  async updateSsoSettings(tenantId: string, dto: { allowedDomains: string[]; defaultRole?: string }) {
+    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const settings = ((tenant?.settings as any) ?? {}) as Record<string, any>;
+    const allowedDomains = [...new Set(dto.allowedDomains.map((d) => d.trim().toLowerCase()).filter(Boolean))];
+    settings.sso = { allowedDomains, defaultRole: dto.defaultRole && dto.defaultRole !== 'admin' ? dto.defaultRole : 'user' };
+    await this.prisma.tenant.update({ where: { id: tenantId }, data: { settings } });
+    return settings.sso;
   }
 
   async getAllTenants() {
@@ -138,7 +177,7 @@ export class AuthService {
     const digits = '0123456789';
     let otp = '';
     for (let i = 0; i < length; i++) {
-      otp += digits[Math.floor(Math.random() * digits.length)];
+      otp += digits[randomInt(digits.length)];
     }
     return otp;
   }

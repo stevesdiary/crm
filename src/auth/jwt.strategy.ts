@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +17,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.sub },
       include: { tenant: true },
     });
-    return user;
+    if (!user || user.status !== 'active') {
+      throw new UnauthorizedException();
+    }
+    // Never expose the password hash on req.user
+    const { password, ...safe } = user;
+    return safe;
   }
 }

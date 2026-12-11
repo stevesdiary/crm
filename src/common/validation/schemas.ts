@@ -126,11 +126,12 @@ export const registerSchema = z.object({
 });
 
 export const registerTenantSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
+  email: z.string().email().transform((v) => v.trim().toLowerCase()),
+  password: z.string().min(10, 'Use at least 10 characters').max(128),
   name: z.string().min(1).max(100),
   tenantName: z.string().min(1).max(100),
-  domain: z.string().min(1).max(100),
+  // the workspace name people type on the sign-in page; lowercase letters, digits and dashes
+  domain: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/, 'Use 3-40 lowercase letters, numbers or dashes'),
 });
 
 // OTP verification schemas

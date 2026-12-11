@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { TenantGuard } from './tenant.guard';
+import { OAuthService } from './oauth.service';
 
 @Module({
   imports: [
@@ -14,7 +15,7 @@ import { TenantGuard } from './tenant.guard';
       signOptions: { expiresIn: '7d' },
     }),
   ],
-  providers: [AuthService, JwtStrategy, TenantGuard],
+  providers: [AuthService, OAuthService, JwtStrategy, TenantGuard],
   controllers: [AuthController],
   exports: [AuthService, TenantGuard],
 })
