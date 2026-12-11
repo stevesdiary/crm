@@ -16,6 +16,10 @@ export class EmailService {
       host: this.configService.get<string>('SMTP_HOST'),
       port: this.configService.get<number>('SMTP_PORT'),
       secure: this.configService.get<number>('SMTP_PORT') === 465, // true for 465, false for other ports
+      // fail fast instead of hanging a request or the sequence runner for minutes
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
       auth: {
         user: this.configService.get<string>('SMTP_USER'),
         pass: this.configService.get<string>('SMTP_PASSWORD'),
@@ -79,5 +83,21 @@ export class EmailService {
       this.logger.error(`Failed to send welcome email to ${email}`, (error as Error).stack);
       // Don't throw error for welcome email failure
     }
+  }
+
+  /** True when SMTP settings are present, so callers can tell "not configured" from "failed". */
+  isConfigured(): boolean {
+    return !!this.configService.get<string>('SMTP_HOST');
+  }
+
+  /** Generic transactional/marketing send. Throws on delivery failure. */
+  async sendMail(to: string, subject: string, html: string, text?: string): Promise<void> {
+    await this.transporter.sendMail({
+      from: `"${this.configService.get<string>('SMTP_FROM_NAME')}" <${this.configService.get<string>('SMTP_FROM_EMAIL')}>`,
+      to,
+      subject,
+      html,
+      text: text ?? html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    });
   }
 }
