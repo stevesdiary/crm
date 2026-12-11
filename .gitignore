@@ -11,3 +11,4 @@ dist/
 client/
 .DS_Store
 .DS_Store
+build/
