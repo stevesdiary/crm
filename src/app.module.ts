@@ -22,7 +22,16 @@ import { ProductsModule } from './products/products.module';
 import { WebsocketModule } from './websocket/websocket.module';
 import { HealthModule } from './health/health.module';
 import { SecurityMiddleware } from './common/middleware/security.middleware';
-import { RolesGuard } from './common/guards/roles.guard';
+import { PipelineModule } from './pipeline/pipeline.module';
+import { SalesIntelModule } from './sales-intel/sales-intel.module';
+import { OmnichannelModule } from './omnichannel/omnichannel.module';
+import { CpqModule } from './cpq/cpq.module';
+import { EngagementModule } from './engagement/engagement.module';
+import { MarketingModule } from './marketing/marketing.module';
+import { SupportModule } from './support/support.module';
+import { FieldServiceModule } from './field-service/field-service.module';
+import { IntegrationsModule } from './integrations/integrations.module';
+import { RolesModule } from './roles/roles.module';
 
 @Module({
   imports: [
@@ -52,15 +61,21 @@ import { RolesGuard } from './common/guards/roles.guard';
     ProductsModule,
     WebsocketModule,
     HealthModule,
+    PipelineModule,
+    SalesIntelModule,
+    OmnichannelModule,
+    CpqModule,
+    EngagementModule,
+    MarketingModule,
+    SupportModule,
+    FieldServiceModule,
+    IntegrationsModule,
+    RolesModule,
   ],
   providers: [
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: RolesGuard,
     },
   ],
 })

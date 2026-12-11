@@ -13,6 +13,9 @@ async function bootstrap() {
   app.use(helmet());
   app.use(compression());
   
+  // Client uses /api/v1/*; auth and health stay unprefixed for existing callers
+  app.setGlobalPrefix('api/v1', { exclude: ['auth/(.*)', 'health'] });
+
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
     transform: true,
@@ -25,7 +28,7 @@ async function bootstrap() {
   app.enableCors({
     origin: process.env.FRONTEND_URL || 'http://localhost:5174',
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
