@@ -24,7 +24,7 @@ instead if you prefer.
   name contains `test` or `e2e`. Connection strings are read from the environment and never printed.
 * `OUTBOUND_DRY_RUN` is forced on: no SMTP/SMS is ever attempted.
 * JWT and encryption keys are generated per run; test passwords are random per run.
-* The schema is synced with `prisma db push` before the run (set `E2E_SKIP_SCHEMA_SYNC=1` to skip).
+* The database schema is dropped and rebuilt with `prisma migrate deploy` on every run, so the suite also proves the committed migrations work.
 
 ## Layout
 

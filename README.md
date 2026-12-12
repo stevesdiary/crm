@@ -38,12 +38,12 @@ pnpm install
 
 cp .env.example .env          # then fill in the values, see "Configuration"
 pnpm prisma generate
-pnpm prisma migrate dev --name crm_suite_expansion
+pnpm prisma migrate dev
 
 pnpm start:dev                # http://localhost:3000
 ```
 
-`migrate dev` applies the existing migrations and creates one for the new CRM-suite tables. Commit the generated folder under `prisma/migrations/`: production deploys run `prisma migrate deploy`, which only applies migrations that exist.
+`migrate dev` applies every migration in `prisma/migrations/`, including `20261212000000_crm_suite_expansion` for the CRM-suite tables. Production deploys run `prisma migrate deploy`. When you change `schema.prisma`, run `pnpm prisma migrate dev --name <change>` and commit the new folder.
 
 There is no seed data. Create your first workspace from the sign-up page, or:
 
@@ -196,11 +196,11 @@ pnpm test                                    # jest
 pnpm jest tests/platform.unit.test.ts        # the maintained unit tests
 pnpm exec tsc --noEmit                       # type-check
 
-# API end-to-end (real Postgres + Redis, 81 tests across 9 files)
+# API end-to-end (real Postgres + Redis, 81 tests across 9 files; runs in CI)
 docker compose -f docker-compose.e2e.yml up -d
 export E2E_DATABASE_URL='postgresql://postgres:<password from docker-compose.e2e.yml>@127.0.0.1:55432/crm_e2e_test'
 export E2E_REDIS_URL='redis://127.0.0.1:56379'
-pnpm test:e2e                                # wipes that database; refuses names without "test"/"e2e"
+pnpm test:e2e                                # rebuilds that database from the migrations; refuses names without "test"/"e2e"
 
 # Client
 cd client
@@ -217,10 +217,9 @@ pnpm exec tsc --noEmit && pnpm build
 ## Known limitations
 
 - **Not built:** SMS delivery, social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), workflow automation, outbound webhooks, GDPR tooling, audit log, native mobile apps. Some older client pages for these exist but have no API behind them and are not routed.
-- **Migration:** the new tables need a migration (`pnpm prisma migrate dev`, see Quick start) before `migrate deploy` will create them.
 - **Seeding:** `prisma:seed` points to a file that doesn't exist.
 - **Legacy tests:** the suites under `tests/controllers`, `tests/services` and `tests/security.middleware.test.ts` import files from a removed Express layer and don't compile.
-- **CI:** `.github/workflows/ci.yml` still calls `sequelize-cli` and needs updating for Prisma.
+- **Docker image:** the `Dockerfile` still uses `npm ci` (the stale `package-lock.json` no longer matches `package.json`), installs only production dependencies before `nest build`, and its health check points to a file that doesn't exist. It needs a pnpm-based rewrite before the CI `build` job (main branch only) can succeed.
 - **Session storage:** the client keeps its token in `localStorage`; an httpOnly cookie with CSRF protection would be stronger.
 
 ## Contributing
