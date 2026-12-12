@@ -135,7 +135,7 @@ gantt
 - Real third-party delivery (SMS gateway, social posting, QuickBooks/SAP API calls, OAuth for mail) needs provider accounts. The provider catalog, credential storage, connection test and sync log are in place; only Slack/Teams webhooks actually call out today.
 - Email campaign sending uses the existing SMTP `EmailService`; no open/click tracking pixel host is deployed, so open/click are recorded through the tracking endpoints.
 - Native iOS/Android apps are out of scope; the client is an installable PWA with a responsive shell.
-- The repo has no Prisma migrations folder. Run `pnpm prisma migrate dev --name platform_expansion` (or `db push` in dev) to apply the schema.
+- The new tables are in `prisma/schema.prisma` but no migration has been generated yet. Run `pnpm prisma migrate dev --name crm_suite_expansion` and commit the result; production deploys use `prisma migrate deploy`, which only applies committed migrations.
 
 ## 7. Status and how to run (updated after implementation)
 
@@ -161,7 +161,7 @@ Also changed: passwords now use Argon2id (legacy bcrypt hashes verify via `bcryp
 ```bash
 # API
 cd crm && pnpm install
-pnpm prisma generate && pnpm prisma db push        # or: pnpm prisma migrate dev --name platform_expansion
+pnpm prisma generate && pnpm prisma migrate dev --name crm_suite_expansion
 # set in your own .env (see .env.example): DATABASE_URL, REDIS_URL, JWT_SECRET,
 #   INTEGRATION_ENCRYPTION_KEY (openssl rand -base64 32), GOOGLE_CLIENT_ID, MICROSOFT_CLIENT_ID, PUBLIC_API_URL
 pnpm start:dev

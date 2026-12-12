@@ -1,0 +1,8 @@
+# Which dependencies may run install scripts (pnpm blocks them by default).
+allowBuilds:
+  '@prisma/client': true      # generates the Prisma client
+  '@prisma/engines': true     # downloads the query engine
+  prisma: true
+  '@nestjs/core': false       # postinstall only prints a banner
+  '@scarf/scarf': false       # analytics ping, not needed
+  argon2: false               # ships prebuilt binaries, no compile step

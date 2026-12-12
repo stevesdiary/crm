@@ -1,265 +1,228 @@
-# CRM System - Multi-Tenant SaaS Platform
+# CRM Platform: sales, marketing, service and field teams in one workspace
 
-A comprehensive Customer Relationship Management system built with NestJS, React, and PostgreSQL, featuring real-time collaboration, automation workflows, and enterprise-grade security.
+A multi-tenant CRM built with **NestJS + Prisma + PostgreSQL** (this repository) and a **React + MUI** client (the sibling `client/` folder). Every company gets its own isolated workspace, and every screen adapts to what the signed-in person is allowed to do.
 
-## 🚀 Quick Start
+> **Status:** the capabilities below are implemented and tested. Items marked *not built* are deliberately listed so nobody has to guess. See [Known limitations](#known-limitations).
+
+## What it does
+
+| Area | What you get | Status |
+|---|---|---|
+| **Contacts & leads** | Profiles, one cross-channel conversation timeline per contact, explainable 0-100 lead scores, smart lists that stay current | Built |
+| **Pipeline & deals** | Configurable stages, drag-and-drop board, stage history, stuck-deal detection, weighted forecast by month | Built |
+| **Quotes, orders & CPQ** | Quotes from deals or scratch, server-side pricing, accept-to-order (closes the deal), printable proposals | Built |
+| **Sales engagement** | Email templates with merge fields, multi-step sequences, power-dialer queue with call logging, meeting scheduler that prevents double-booking | Built |
+| **Marketing** | Email campaigns with open, click and conversion tracking, unsubscribe handling, public landing pages that create scored leads | Built (email). SMS and social: *not built* |
+| **Omni-channel** | One log for email, calls, chat, social, SMS and meetings, with per-channel statistics | Built (logging) |
+| **Support & self-service** | Tickets with SLA timers, internal notes, knowledge base, public help centre where customers track requests | Built |
+| **Field service** | Technicians with skills, work orders, skill and availability matching, auto-assign, weekly schedule board | Built |
+| **Sign-in & security** | Google and Microsoft sign-in, Argon2id passwords, roles and permissions, tenant isolation, encrypted integration credentials | Built |
+| **Integrations** | Slack and Microsoft Teams alerts (live). Gmail, Outlook, QuickBooks, Xero, SAP, NetSuite store credentials securely | Chat: built. Others: *sync not built* |
+| **Mobile** | Responsive layout and installable web app (PWA manifest) | Responsive web. Native apps: *not built* |
+| **Also present** | Tasks, activities, notifications, accounts, products, file storage (S3-compatible), internal chat over WebSockets, analytics | Built (older modules) |
+
+## Quick start
 
 ### Prerequisites
-- Node.js 18+
-- PostgreSQL 14+
-- Redis 6+
-- Docker (optional)
 
-### Installation
+- Node.js 20+ and [pnpm](https://pnpm.io)
+- PostgreSQL 15+
+- Redis 7+ (used for email-verification codes)
+- Docker (optional, for the bundled stack)
+
+### 1. API
 
 ```bash
-# Clone repository
-git clone <repository-url>
 cd crm
+pnpm install
 
-# Install dependencies
-npm install
-cd frontend && npm install && cd ..
+cp .env.example .env          # then fill in the values, see "Configuration"
+pnpm prisma generate
+pnpm prisma migrate dev --name crm_suite_expansion
 
-# Setup environment
-cp .env.example .env
-# Configure DATABASE_URL, REDIS_URL, JWT_SECRET, etc.
-
-# Database setup
-npx prisma migrate dev
-npx prisma generate
-npx prisma db seed
-
-# Start development servers
-npm run dev          # Backend (port 3000)
-npm run dev:frontend # Frontend (port 3001)
+pnpm start:dev                # http://localhost:3000
 ```
 
-### Docker Setup
+`migrate dev` applies the existing migrations and creates one for the new CRM-suite tables. Commit the generated folder under `prisma/migrations/`: production deploys run `prisma migrate deploy`, which only applies migrations that exist.
+
+There is no seed data. Create your first workspace from the sign-up page, or:
 
 ```bash
-docker-compose up -d
+curl -X POST http://localhost:3000/auth/register-tenant -H 'Content-Type: application/json' \
+  -d '{"tenantName":"Acme","domain":"acme","name":"Your Name","email":"you@example.com","password":"choose-a-long-password"}'
 ```
 
-## 📋 Core Features
+### 2. Client
 
-### 🏢 Multi-Tenant Architecture
-- Complete tenant isolation
-- Role-based access control (RBAC)
-- Custom tenant settings and branding
+```bash
+cd client
+pnpm install
+VITE_API_URL=http://localhost:3000 pnpm dev     # http://localhost:5173 by default
+```
 
-### 👥 Contact & Lead Management
-- Contact lifecycle management
-- Lead scoring and qualification
-- Custom fields and data import/export
-- Duplicate detection and merging
+Set `FRONTEND_URL` on the API to the exact origin the client runs on, or the browser will block requests (CORS).
 
-### 💰 Sales Pipeline
-- Opportunity tracking with stages
-- Revenue forecasting and analytics
-- Quote generation and management
-- Win/loss analysis
+### Docker
 
-### 📋 Task & Project Management
-- Task assignment and tracking
-- Automated reminders and notifications
-- Activity timeline and history
-- Team collaboration tools
+```bash
+docker-compose up -d     # app, postgres, redis, prometheus, grafana, loki
+```
 
-### 🎫 Support Ticketing
-- Multi-channel ticket creation
-- SLA tracking and breach alerts
-- Priority-based routing
-- Customer self-service portal
+### Troubleshooting
 
-### 📊 Analytics & Reporting
-- Real-time dashboards
-- Sales performance metrics
-- Custom report builder
-- Data visualization charts
+- **"Ignored build scripts" from pnpm:** harmless for this project. `pnpm prisma generate` is the only step that matters after install.
+- **Blank page in the browser on a port you used for another project:** a leftover service worker can serve that project's files. Use a different port or clear site data for `localhost:<port>`.
+- **Google or Microsoft button missing:** the API has no client ID for that provider, so it is hidden on purpose.
 
-### 🔄 Workflow Automation
-- Visual workflow builder
-- Trigger-based automation
-- Conditional logic and actions
-- Email and SMS automation
+## Configuration
 
-### 💬 Communication Hub
-- Email integration (Gmail, Outlook)
-- SMS messaging
-- Call logging and tracking
-- Communication history
+Copy `.env.example` and fill in the values. **Never commit `.env`.** The values below are placeholders.
 
-### 📁 Document Management
-- File storage with Backblaze B2
-- Document versioning
-- Secure file sharing
-- Integration with records
+| Variable | Needed for | Notes |
+|---|---|---|
+| `DATABASE_URL` | Required | `postgresql://USER:PASS@HOST:5432/DB` |
+| `REDIS_URL` | Required | `redis://HOST:6379` |
+| `JWT_SECRET` | Required | Long random string. Generate with `openssl rand -hex 32` |
+| `PORT`, `NODE_ENV` | Optional | Defaults to 3000 |
+| `FRONTEND_URL` | Required for browsers | Allowed CORS origin |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | Email (verification codes, campaigns, sequences) | Without SMTP, emails are not delivered |
+| `OTP_LENGTH`, `OTP_EXPIRY_MINUTES`, `OTP_RESEND_COOLDOWN_SECONDS` | Optional | Email verification tuning |
+| `GOOGLE_CLIENT_ID` | Google sign-in | Public client ID, no secret needed |
+| `MICROSOFT_CLIENT_ID` | Microsoft sign-in | Public application ID, no secret needed |
+| `INTEGRATION_ENCRYPTION_KEY` | Integrations | 32 random bytes, base64. Generate with `openssl rand -base64 32`. Lose it and stored credentials cannot be read |
+| `PUBLIC_API_URL` | Email campaigns | Public base URL of the API, used in unsubscribe and tracking links |
+| `OUTBOUND_DRY_RUN` | Development and tests | `true` means no email or SMS provider is ever contacted; sends are recorded as delivered |
+| `SEQUENCE_RUNNER_ENABLED` | Optional | `true` runs due sequence steps every 5 minutes. Otherwise use the "Run due steps" button |
+| `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION` | File uploads | S3-compatible storage (Backblaze B2) |
 
-### 🔗 Third-Party Integrations
-- Webhook system
-- REST API with documentation
-- Pre-built integrations (Slack, Calendar)
-- Custom integration framework
+The API fails fast on missing integration encryption settings when a credential is saved, and never prints or returns secret values.
 
-### ⚡ Real-Time Features
-- WebSocket-based live updates
-- Real-time notifications
-- Collaborative editing with field locking
-- Live dashboard updates
+### Enabling Google and Microsoft sign-in
 
-### 🔒 Security & Compliance
-- Data encryption at rest (AWS KMS)
-- API rate limiting
-- Comprehensive audit logging
-- GDPR compliance tools
-- Data export and anonymization
+The client sends the provider's signed ID token to the API, which verifies the signature, issuer, audience, expiry and nonce. No client secret is involved.
 
-## 🏗️ Architecture
+- **Google:** Cloud Console > APIs & Services > Credentials > *OAuth client ID* (Web application). Add your client's origin under *Authorized JavaScript origins*, then set `GOOGLE_CLIENT_ID`.
+- **Microsoft:** Entra ID > App registrations > New, platform *Single-page application*, redirect URI = your client's origin. Set `MICROSOFT_CLIENT_ID`.
+- **Who can sign in:** a person must already have an account (or an admin must have allow-listed their email domain under *Team & access > Sign-in & security*). Accounts are matched on the provider's user ID, never on email alone. Microsoft email addresses only link automatically if the optional `xms_edov` claim is enabled; otherwise people link from *Sign-in & security* after signing in with a password.
 
-### Backend (NestJS)
+## Roles and permissions
+
+Permissions look like `quotes:write`. Built-in roles:
+
+| Role | Can |
+|---|---|
+| `admin` | Everything |
+| `manager` | Sales, marketing and service, plus read access to people and integrations |
+| `sales` | Contacts, leads, deals, quotes, outreach |
+| `support` | Tickets, knowledge base, conversations |
+| `technician` | Work orders and tickets |
+| `viewer` | Read-only |
+
+Admins can customise any role except `admin`, or create new ones, under *Team & access*. The client hides what a role can't use, and the API enforces it regardless. The last admin of a workspace can't be demoted or disabled, and only an admin can grant admin.
+
+## API
+
+- Base path **`/api/v1`**. Authentication (`/auth/*`) and `/health` are not prefixed.
+- Interactive docs at **`/api/docs`** (Swagger).
+- Bearer JWT on everything except the public endpoints below. The tenant always comes from the token, never from the request.
+
+| Area | Routes |
+|---|---|
+| Auth | `POST /auth/login`, `/auth/register-tenant`, `/auth/signup`, `GET /auth/me`, `POST /auth/oauth/:provider`, `/auth/oauth/:provider/link`, `GET /auth/oauth/config`, `PATCH /auth/sso/settings` |
+| Roles | `GET /roles/me`, `/roles`, `PUT /roles/:name`, `PATCH /roles/users/:id/role` |
+| Pipeline | `/pipeline/board`, `/pipeline/forecast`, `/pipeline/bottlenecks`, `POST /pipeline/opportunities/:id/move` |
+| Leads | `/smart-lists`, `/lead-scoring/recalculate` |
+| Quotes & orders | `/quotes`, `POST /quotes/:id/accept`, `GET /quotes/:id/proposal`, `/orders` |
+| Engagement | `/engagement/templates`, `/sequences`, `/dialer/queue`, `/calls`, `/meetings` |
+| Marketing | `/marketing/campaigns`, `/marketing/landing-pages` |
+| Inbox | `/interactions`, `/interactions/timeline/contact/:id` |
+| Support | `/tickets`, `/tickets/sla/summary`, `/kb/articles` |
+| Field service | `/field-service/technicians`, `/work-orders`, `/work-orders/:id/matches`, `/scheduler` |
+| Integrations | `/integrations/catalog`, `/integrations` |
+
+**Public endpoints** (no sign-in, rate limited, whitelisted fields only): `/public/:workspace/kb`, `/public/:workspace/tickets`, `/public/portal/tickets/:token`, `/public/:workspace/landing/:slug`, `/public/m/open/:token`, `/public/m/unsubscribe/:token`.
+
+Client routes: `/dashboard`, `/contacts`, `/leads`, `/pipeline`, `/quotes`, `/engagement`, `/marketing`, `/inbox`, `/support`, `/field-service`, `/integrations`, `/team`, plus public `/portal/:workspace` and `/p/:workspace/:page`.
+
+## Architecture
+
 ```
 src/
-├── auth/           # Authentication & JWT
-├── contacts/       # Contact management
-├── leads/          # Lead tracking
-├── opportunities/  # Sales pipeline
-├── tasks/          # Task management
-├── tickets/        # Support system
-├── communications/ # Email/SMS/Calls
-├── workflows/      # Automation engine
-├── webhooks/       # Webhook system
-├── integrations/   # Third-party APIs
-├── files/          # Document storage
-├── analytics/      # Reporting engine
-├── websocket/      # Real-time features
-├── notifications/  # Notification system
-├── audit/          # Audit logging
-├── gdpr/           # Compliance tools
-└── common/         # Shared utilities
+├── auth/            # login, JWT, email OTP, Google/Microsoft sign-in
+├── roles/           # custom roles, permissions, user access
+├── common/          # permissions, guards, password hashing, helpers
+├── contacts/ leads/ accounts/ products/ tasks/ activities/   # core records
+├── opportunities/   # deals
+├── pipeline/        # stages, board, forecast, bottlenecks
+├── sales-intel/     # lead scoring, smart lists
+├── cpq/             # quotes, orders, proposals
+├── engagement/      # templates, sequences, dialer, meetings
+├── marketing/       # campaigns, landing pages, tracking
+├── omnichannel/     # unified interaction log
+├── tickets/ support/# tickets, SLA, knowledge base, customer portal
+├── field-service/   # technicians, work orders, matching
+├── integrations/    # connector catalogue, encrypted credentials
+├── analytics/ health-metrics/ notifications/ files/ chat/ websocket/
+├── email/ redis/ prisma/ health/
 ```
 
-### Frontend (React + TypeScript)
 ```
-frontend/src/
-├── components/     # Reusable UI components
-├── pages/          # Route components
-├── hooks/          # Custom React hooks
-├── lib/            # Utilities and API client
-├── types/          # TypeScript definitions
-└── styles/         # Tailwind CSS
-```
-
-### Database (PostgreSQL + Prisma)
-- Multi-tenant schema with tenant isolation
-- Optimized indexes for performance
-- Audit trail for all operations
-- Soft deletes for data recovery
-
-## 🔧 Configuration
-
-### Environment Variables
-
-```env
-# Database
-DATABASE_URL="postgresql://user:pass@localhost:5432/crm"
-
-# Redis
-REDIS_URL="redis://localhost:6379"
-
-# JWT
-JWT_SECRET="your-secret-key"
-JWT_EXPIRES_IN="7d"
-
-# File Storage (Backblaze B2)
-B2_KEY_ID="your-key-id"
-B2_APPLICATION_KEY="your-app-key"
-B2_BUCKET_NAME="your-bucket"
-
-# Email (SendGrid)
-SENDGRID_API_KEY="your-sendgrid-key"
-
-# SMS (Twilio)
-TWILIO_ACCOUNT_SID="your-twilio-sid"
-TWILIO_AUTH_TOKEN="your-twilio-token"
-
-# Encryption
-ENCRYPTION_KEY="your-encryption-key"
+client/src/
+├── pages/           # one file per screen
+├── components/ui/   # design system: tables, dialogs, chips, toasts
+├── components/      # layout, sign-in buttons
+├── services/        # typed API layer (crm.ts)
+├── hooks/ lib/      # permissions, formatting, SSO helpers
+└── router/          # lazy-loaded routes
 ```
 
-## 📡 API Documentation
+**Data:** PostgreSQL through Prisma, every business table carries `tenant_id`, and every query filters on it.
 
-API documentation is available at `/api/docs` when running the development server.
+## Security design
 
-### Key Endpoints
+- **Passwords:** Argon2id. Older bcrypt hashes still verify and are upgraded on the next successful login.
+- **Tenant isolation:** the tenant comes from the verified token. Identifiers sent by clients are always re-checked against that tenant.
+- **Input:** validated DTOs reject unknown fields, so clients can't set fields like `tenantId` or totals.
+- **Secrets:** integration credentials are encrypted with AES-256-GCM before storage and are never returned by the API.
+- **Outbound calls:** Slack and Teams webhook URLs must be `https` on official domains, and redirects are refused.
+- **Sign-in:** rate limited, with constant-time handling for unknown users.
+- **Public pages:** per-endpoint rate limits, unguessable ticket tokens, a honeypot field on forms, and article text is shown as plain text.
 
-```
-POST   /api/v1/auth/login
-GET    /api/v1/contacts
-POST   /api/v1/contacts
-GET    /api/v1/opportunities
-POST   /api/v1/tasks
-GET    /api/v1/analytics/dashboard
-POST   /api/v1/workflows
-GET    /api/v1/notifications
-```
-
-## 🚀 Deployment
-
-### AWS Infrastructure (Terraform)
+## Testing
 
 ```bash
-cd terraform
-terraform init
-terraform plan
-terraform apply
+# API
+pnpm test                                    # jest
+pnpm jest tests/platform.unit.test.ts        # the maintained unit tests
+pnpm exec tsc --noEmit                       # type-check
+
+# Client
+cd client
+pnpm test --run                              # vitest, every screen is mounted against a mocked API
+pnpm exec tsc --noEmit && pnpm build
 ```
 
-### CI/CD Pipeline
+## Deployment
 
-GitHub Actions workflow handles:
-- Automated testing
-- Docker image building
-- AWS ECS deployment
-- Database migrations
+- `terraform/` AWS infrastructure, `monitoring/` Prometheus, Grafana and Loki configs, `scripts/deploy.sh` runs `prisma migrate deploy` and a health check.
+- Before the first deploy: set every required variable above, run `pnpm prisma migrate deploy`, and confirm `GET /health` returns `ok`.
+- Production checklist: TLS in front of the API, `PUBLIC_API_URL` set to the public address, `OUTBOUND_DRY_RUN` unset, SMTP configured, backups, and alert rules.
 
-### Production Checklist
+## Known limitations
 
-- [ ] Configure environment variables
-- [ ] Set up SSL certificates
-- [ ] Configure monitoring (Prometheus/Grafana)
-- [ ] Set up log aggregation (Loki)
-- [ ] Configure backup strategy
-- [ ] Set up alerting rules
+- **Not built:** SMS delivery, social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), workflow automation, outbound webhooks, GDPR tooling, audit log, native mobile apps. Some older client pages for these exist but have no API behind them and are not routed.
+- **Migration:** the new tables need a migration (`pnpm prisma migrate dev`, see Quick start) before `migrate deploy` will create them.
+- **Seeding:** `prisma:seed` points to a file that doesn't exist.
+- **Legacy tests:** the suites under `tests/controllers`, `tests/services` and `tests/security.middleware.test.ts` import files from a removed Express layer and don't compile.
+- **CI:** `.github/workflows/ci.yml` still calls `sequelize-cli` and needs updating for Prisma.
+- **Session storage:** the client keeps its token in `localStorage`; an httpOnly cookie with CSRF protection would be stronger.
 
-## 🧪 Testing
+## Contributing
 
-```bash
-# Unit tests
-npm test
+1. Create a branch from `dev`.
+2. Keep changes focused, add or update tests, and run the type-check and tests above.
+3. Open a pull request describing the change and how you verified it.
 
-# E2E tests
-npm run test:e2e
+## License
 
-# Coverage report
-npm run test:cov
-```
-
-## 📈 Monitoring
-
-- **Metrics**: Prometheus + Grafana
-- **Logs**: Loki + Promtail
-- **Health Checks**: `/health` endpoint
-- **Performance**: Application metrics and alerts
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License.
+MIT
