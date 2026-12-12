@@ -15,3 +15,10 @@ coverage
 test
 *.test.ts
 *.spec.ts
+.env.*
+*.pem
+*.key
+.github
+docker-compose*.yml
+terraform
+monitoring

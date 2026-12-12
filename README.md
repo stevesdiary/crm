@@ -219,7 +219,7 @@ pnpm exec tsc --noEmit && pnpm build
 - **Not built:** SMS delivery, social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), workflow automation, outbound webhooks, GDPR tooling, audit log, native mobile apps. Some older client pages for these exist but have no API behind them and are not routed.
 - **Seeding:** `prisma:seed` points to a file that doesn't exist.
 - **Legacy tests:** the suites under `tests/controllers`, `tests/services` and `tests/security.middleware.test.ts` import files from a removed Express layer and don't compile.
-- **Docker image:** the `Dockerfile` still uses `npm ci` (the stale `package-lock.json` no longer matches `package.json`), installs only production dependencies before `nest build`, and its health check points to a file that doesn't exist. It needs a pnpm-based rewrite before the CI `build` job (main branch only) can succeed.
+- **Docker image:** the `Dockerfile` was rewritten for pnpm (multi-stage, Node 20, runs as the unprivileged `node` user, `/health` health check). Its steps were verified outside Docker, because no Docker daemon was running here; run `docker build .` once to confirm before relying on the CI `build` job.
 - **Session storage:** the client keeps its token in `localStorage`; an httpOnly cookie with CSRF protection would be stronger.
 
 ## Contributing

@@ -1,48 +1,41 @@
-# Build stage
-FROM node:18-alpine AS builder
+# syntax=docker/dockerfile:1
 
+# ---- Build stage: full dependencies, compile TypeScript ----
+FROM node:20-alpine AS builder
+RUN apk add --no-cache openssl && npm install -g pnpm@11.24.0
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-COPY prisma ./prisma/
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
-# Install dependencies
-RUN npm ci --only=production && npm cache clean --force
+COPY prisma ./prisma
+COPY tsconfig.json nest-cli.json ./
+COPY src ./src
+RUN pnpm prisma generate && pnpm build
 
-# Copy source code
-COPY . .
+# Keep only production dependencies (prisma CLI stays: `prisma migrate deploy` runs from this image)
+RUN pnpm prune --prod && pnpm prisma generate
 
-# Generate Prisma client and build
-RUN npx prisma generate
-RUN npm run build
-
-# Production stage
-FROM node:18-alpine AS production
-
+# ---- Production stage ----
+FROM node:20-alpine AS production
+RUN apk add --no-cache dumb-init openssl
+ENV NODE_ENV=production
 WORKDIR /app
 
-# Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/prisma ./prisma
+COPY --from=builder --chown=node:node /app/package.json ./package.json
 
-# Create non-root user
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nestjs -u 1001
-
-# Copy built application
-COPY --from=builder --chown=nestjs:nodejs /app/dist ./dist
-COPY --from=builder --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/prisma ./prisma
-COPY --from=builder --chown=nestjs:nodejs /app/package*.json ./
-
-USER nestjs
+# Run as the unprivileged user that ships with the node image
+USER node
 
 EXPOSE 3000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node dist/health-check.js
+# /health is served without the /api/v1 prefix
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-# Use dumb-init to handle signals properly
+# dumb-init forwards signals so the app shuts down cleanly
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "dist/main"]
