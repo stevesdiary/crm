@@ -1,81 +1,58 @@
-import { Request, Response, NextFunction } from 'express';
-import { validateInput, preventSQLInjection, enforceTenantIsolation } from '../src/middleware/security.middleware';
+import { BadRequestException } from '@nestjs/common';
+import { Request, Response } from 'express';
+import { containsScriptInjection, SecurityMiddleware } from '../src/common/middleware/security.middleware';
 
-describe('Security Middleware', () => {
-  let mockReq: Partial<Request>;
-  let mockRes: Partial<Response>;
-  let mockNext: NextFunction;
+describe('SecurityMiddleware', () => {
+  const mw = new SecurityMiddleware();
+  const run = (body: unknown, query: unknown = {}) => {
+    const res = { setHeader: jest.fn() } as unknown as Response;
+    const next = jest.fn();
+    mw.use({ body, query } as Request, res, next);
+    return { res, next };
+  };
 
-  beforeEach(() => {
-    mockReq = {};
-    mockRes = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
-    };
-    mockNext = jest.fn();
-  });
-
-  describe('validateInput', () => {
-    it('should sanitize XSS in request body', () => {
-      mockReq.body = { name: '<script>alert("xss")</script>John' };
-      
-      validateInput(mockReq as Request, mockRes as Response, mockNext);
-      
-      expect(mockReq.body.name).toBe('John');
-      expect(mockNext).toHaveBeenCalled();
+  describe('rejects script injection', () => {
+    it.each([
+      ['script tag', '<script>alert(1)</script>John'],
+      ['spaced script tag', '< script src=x>'],
+      ['closing tag only', 'x</script >'],
+      ['javascript: URL', 'javascript:alert(1)'],
+      ['inline handler in a tag', '<img src=x onerror=alert(1)>'],
+    ])('%s', (_name, payload) => {
+      expect(() => run({ name: payload })).toThrow(BadRequestException);
     });
 
-    it('should sanitize nested objects', () => {
-      mockReq.body = { 
-        user: { 
-          name: '<script>alert("xss")</script>John',
-          email: 'john@example.com'
-        }
-      };
-      
-      validateInput(mockReq as Request, mockRes as Response, mockNext);
-      
-      expect(mockReq.body.user.name).toBe('John');
-      expect(mockReq.body.user.email).toBe('john@example.com');
+    it('looks inside nested objects, arrays and the query string', () => {
+      expect(() => run({ a: { b: [{ c: '<script>x</script>' }] } })).toThrow(BadRequestException);
+      expect(() => run({}, { q: 'javascript:alert(1)' })).toThrow(BadRequestException);
     });
   });
 
-  describe('preventSQLInjection', () => {
-    it('should block SQL injection attempts', () => {
-      mockReq.body = { query: "'; DROP TABLE users; --" };
-      
-      preventSQLInjection(mockReq as Request, mockRes as Response, mockNext);
-      
-      expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'Invalid input detected' });
-      expect(mockNext).not.toHaveBeenCalled();
-    });
-
-    it('should allow safe input', () => {
-      mockReq.body = { name: 'John Doe', email: 'john@example.com' };
-      
-      preventSQLInjection(mockReq as Request, mockRes as Response, mockNext);
-      
-      expect(mockNext).toHaveBeenCalled();
+  describe('accepts ordinary text that only looks suspicious', () => {
+    it.each([
+      'Please update my account; thanks',
+      'select the option, then create a new one -- see notes',
+      "O'Brien and Sons",
+      'Condition = met, location = Lagos, Python = great',
+      'Delete the draft or archive it',
+      '5 < 6 and 7 > 3',
+    ])('%s', (text) => {
+      const { next } = run({ notes: text });
+      expect(next).toHaveBeenCalled();
     });
   });
 
-  describe('enforceTenantIsolation', () => {
-    it('should block requests without tenant context', () => {
-      (mockReq as any).user = { sub: 'user123' };
-      
-      enforceTenantIsolation(mockReq as Request, mockRes as Response, mockNext);
-      
-      expect(mockRes.status).toHaveBeenCalledWith(403);
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'Tenant context required' });
-    });
+  it('sets baseline security headers', () => {
+    const { res } = run({ ok: true });
+    expect(res.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+    expect(res.setHeader).toHaveBeenCalledWith('X-Frame-Options', 'DENY');
+  });
 
-    it('should allow requests with valid tenant', () => {
-      (mockReq as any).user = { sub: 'user123', tenantId: 'tenant123' };
-      
-      enforceTenantIsolation(mockReq as Request, mockRes as Response, mockNext);
-      
-      expect(mockNext).toHaveBeenCalled();
-    });
+  it('handles missing bodies and cyclic-depth input without crashing', () => {
+    expect(containsScriptInjection(undefined)).toBe(false);
+    expect(containsScriptInjection(null)).toBe(false);
+    let deep: Record<string, unknown> = { v: 'x' };
+    for (let i = 0; i < 50; i++) deep = { next: deep };
+    expect(containsScriptInjection(deep)).toBe(false);
   });
 });
