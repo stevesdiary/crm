@@ -81,8 +81,8 @@ importers:
         specifier: ^8.1.0
         version: 8.3.1
       jose:
-        specifier: ^6.3.1
-        version: 6.3.1
+        specifier: ^5.10.0
+        version: 5.10.0
       nodemailer:
         specifier: ^7.0.11
         version: 7.0.13
@@ -2862,8 +2862,8 @@ packages:
       node-notifier:
         optional: true
 
-  jose@6.3.1:
-    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+  jose@5.10.0:
+    resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
 
   js-beautify@2.0.3:
     resolution: {integrity: sha512-cyFbh3tkPhknnTD/0bLf0T0yy2ZIbqL05mttzbt4y1Zfr7NxqXQZ62dkBLKs3oHH/lpjmDRAnciJiSUyOy8XwQ==}
@@ -8104,7 +8104,7 @@ snapshots:
       - supports-color
       - ts-node
 
-  jose@6.3.1: {}
+  jose@5.10.0: {}
 
   js-beautify@2.0.3:
     dependencies:
