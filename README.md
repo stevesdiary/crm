@@ -196,6 +196,12 @@ pnpm test                                    # jest
 pnpm jest tests/platform.unit.test.ts        # the maintained unit tests
 pnpm exec tsc --noEmit                       # type-check
 
+# API end-to-end (real Postgres + Redis, 81 tests across 9 files)
+docker compose -f docker-compose.e2e.yml up -d
+export E2E_DATABASE_URL='postgresql://postgres:<password from docker-compose.e2e.yml>@127.0.0.1:55432/crm_e2e_test'
+export E2E_REDIS_URL='redis://127.0.0.1:56379'
+pnpm test:e2e                                # wipes that database; refuses names without "test"/"e2e"
+
 # Client
 cd client
 pnpm test --run                              # vitest, every screen is mounted against a mocked API
