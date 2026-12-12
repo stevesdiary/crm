@@ -2,6 +2,7 @@
   "name": "crm-nestjs-api",
   "version": "1.0.0",
   "description": "NestJS API for CRM system with Prisma ORM",
+  "packageManager": "pnpm@11.24.0",
   "main": "dist/main.js",
   "scripts": {
     "build": "nest build",
