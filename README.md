@@ -45,7 +45,13 @@ pnpm start:dev                # http://localhost:3000
 
 `migrate dev` applies every migration in `prisma/migrations/`, including `20261212000000_crm_suite_expansion` for the CRM-suite tables. Production deploys run `prisma migrate deploy`. When you change `schema.prisma`, run `pnpm prisma migrate dev --name <change>` and commit the new folder.
 
-There is no seed data. Create your first workspace from the sign-up page, or:
+Create your first workspace from the sign-up page, seed a demo workspace with sample data (you choose the admin password; it refuses to run in production):
+
+```bash
+SEED_ADMIN_PASSWORD='<choose a password>' pnpm prisma:seed   # workspace "demo", admin admin@demo.test
+```
+
+or register one through the API:
 
 ```bash
 curl -X POST http://localhost:3000/auth/register-tenant -H 'Content-Type: application/json' \
@@ -217,7 +223,6 @@ pnpm exec tsc --noEmit && pnpm build
 ## Known limitations
 
 - **Not built:** SMS delivery, social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), workflow automation, outbound webhooks, GDPR tooling, audit log, native mobile apps. Some older client pages for these exist but have no API behind them and are not routed.
-- **Seeding:** `prisma:seed` points to a file that doesn't exist.
 - **Legacy tests:** the suites under `tests/controllers`, `tests/services` and `tests/security.middleware.test.ts` import files from a removed Express layer and don't compile.
 - **Docker image:** the `Dockerfile` was rewritten for pnpm (multi-stage, Node 20, runs as the unprivileged `node` user, `/health` health check). Its steps were verified outside Docker, because no Docker daemon was running here; run `docker build .` once to confirm before relying on the CI `build` job.
 - **Session storage:** the client keeps its token in `localStorage`; an httpOnly cookie with CSRF protection would be stronger.
