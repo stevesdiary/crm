@@ -1,39 +1,36 @@
 import {
   WebSocketGateway,
   WebSocketServer,
-  SubscribeMessage,
   OnGatewayConnection,
-  OnGatewayDisconnect,
 } from '@nestjs/websockets';
+import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 
+/**
+ * Server-to-client push (notifications, data updates), one room per tenant.
+ *
+ * Connections are authenticated by the socket.io middleware registered in
+ * ChatGateway (both gateways share the default namespace), which puts the
+ * verified tenant on `client.data`. A socket is placed in its own tenant's room
+ * automatically; clients cannot choose a room, so tenants cannot listen in on
+ * each other.
+ */
 @WebSocketGateway({
-  cors: {
-    origin: '*',
-  },
+  cors: { origin: process.env.FRONTEND_URL || 'http://localhost:5174', credentials: true },
 })
-export class WebsocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class WebsocketGateway implements OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
+  private readonly logger = new Logger(WebsocketGateway.name);
 
   handleConnection(client: Socket) {
-    console.log(`Client connected: ${client.id}`);
-  }
-
-  handleDisconnect(client: Socket) {
-    console.log(`Client disconnected: ${client.id}`);
-  }
-
-  @SubscribeMessage('join-tenant')
-  handleJoinTenant(client: Socket, tenantId: string) {
-    client.join(`tenant-${tenantId}`);
-    return { event: 'joined-tenant', data: tenantId };
-  }
-
-  @SubscribeMessage('leave-tenant')
-  handleLeaveTenant(client: Socket, tenantId: string) {
-    client.leave(`tenant-${tenantId}`);
-    return { event: 'left-tenant', data: tenantId };
+    const tenantId = (client.data as { tenantId?: string }).tenantId;
+    if (!tenantId) {
+      client.disconnect(true);
+      return;
+    }
+    void client.join(`tenant-${tenantId}`);
+    this.logger.debug(`Client ${client.id} joined its tenant room`);
   }
 
   emitToTenant(tenantId: string, event: string, data: any) {

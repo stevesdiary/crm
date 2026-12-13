@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { io, Socket } from 'socket.io-client';
+import { WebsocketGateway } from '../../src/websocket/websocket.gateway';
 import { bootApp, TestApp } from './support/app';
 import { Api, makeApi, uuid0 } from './support/http';
 import { createWorld, nextIp, Session, World } from './support/world';
@@ -108,6 +109,22 @@ describe('Chat: REST and WebSocket access control', () => {
       expect((await got).content).toBe('ping');
       expect((await emit(a, 'sendMessage', { conversationId: convo.id, content: '   ' })).error).toBeTruthy();
       expect((await emit(a, 'sendMessage', { conversationId: convo.id, content: 'x'.repeat(5001) })).error).toBeTruthy();
+    });
+
+    it('pushes tenant notifications only to that tenant, whatever rooms a client asks for', async () => {
+      const mine = await connect(w.admin.token);
+      const theirs = await connect(w.outsider.token);
+      const heardMine: unknown[] = [];
+      const heardTheirs: unknown[] = [];
+      mine.on('notification', (n) => heardMine.push(n));
+      theirs.on('notification', (n) => heardTheirs.push(n));
+      // A client trying to subscribe to another tenant's room has no effect
+      theirs.emit('join-tenant', w.acme.id);
+      await new Promise((r) => setTimeout(r, 200));
+      t.app.get(WebsocketGateway).emitNotification(w.acme.id, { title: 'for acme' });
+      await new Promise((r) => setTimeout(r, 300));
+      expect(heardMine).toHaveLength(1);
+      expect(heardTheirs).toHaveLength(0);
     });
   });
 });
