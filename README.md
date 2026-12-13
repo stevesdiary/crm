@@ -199,10 +199,11 @@ client/src/
 ```bash
 # API
 pnpm test                                    # jest
-pnpm jest tests/platform.unit.test.ts        # the maintained unit tests
+pnpm jest tests/platform.unit.test.ts        # a single unit-test file
 pnpm exec tsc --noEmit                       # type-check
+pnpm lint                                    # eslint, fails on warnings
 
-# API end-to-end (real Postgres + Redis, 81 tests across 9 files; runs in CI)
+# API end-to-end (real Postgres + Redis, 95 tests across 11 files; runs in CI)
 docker compose -f docker-compose.e2e.yml up -d
 export E2E_DATABASE_URL='postgresql://postgres:<password from docker-compose.e2e.yml>@127.0.0.1:55432/crm_e2e_test'
 export E2E_REDIS_URL='redis://127.0.0.1:56379'
@@ -223,7 +224,6 @@ pnpm exec tsc --noEmit && pnpm build
 ## Known limitations
 
 - **Not built:** SMS delivery, social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), workflow automation, outbound webhooks, GDPR tooling, audit log, native mobile apps. Some older client pages for these exist but have no API behind them and are not routed.
-- **Legacy tests:** the suites under `tests/controllers`, `tests/services` and `tests/security.middleware.test.ts` import files from a removed Express layer and don't compile.
 - **Docker image:** the `Dockerfile` was rewritten for pnpm (multi-stage, Node 20, runs as the unprivileged `node` user, `/health` health check). Its steps were verified outside Docker, because no Docker daemon was running here; run `docker build .` once to confirm before relying on the CI `build` job.
 - **Session storage:** the client keeps its token in `localStorage`; an httpOnly cookie with CSRF protection would be stronger.
 

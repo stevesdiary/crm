@@ -38,6 +38,8 @@ instead if you prefer.
 | `support-desk` | tickets, SLA, knowledge base, public portal |
 | `field-service` | skill matching, scheduling conflicts, auto-assign |
 | `marketing` | campaigns, tracking pixel, landing pages, unsubscribe |
+| `leads` | CRUD, tenant isolation, input handling, admin-only delete |
+| `chat` | REST and WebSocket access control, no password hashes in responses, tenant push rooms |
 | `integrations` | catalog, SSRF guard, credentials encrypted at rest |
 
 Each file creates its own uniquely named tenants and client IP, so files are independent.

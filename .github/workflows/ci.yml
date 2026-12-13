@@ -70,7 +70,7 @@ jobs:
       run: pnpm build
 
     - name: Unit tests
-      run: pnpm jest tests/platform.unit.test.ts tests/simple.test.ts
+      run: pnpm jest
 
     # Rebuilds the database from prisma/migrations, then drives the real API
     - name: End-to-end tests

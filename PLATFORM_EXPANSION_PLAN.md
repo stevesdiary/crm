@@ -184,6 +184,5 @@ cd client && pnpm install && pnpm dev               # VITE_API_URL points at the
 
 ### Known follow-ups
 
-- Four older backend test suites (`tests/controllers`, `tests/services`, `security.middleware`) import files from the removed Express/Sequelize layout and cannot compile; port or delete them.
 - The client keeps its session token in `localStorage` (existing behaviour). An httpOnly cookie plus CSRF protection would be stronger.
 - Workflows, webhooks, GDPR and audit-log screens from earlier client pages have no backend yet.
