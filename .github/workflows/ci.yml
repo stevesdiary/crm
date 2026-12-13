@@ -63,6 +63,9 @@ jobs:
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/crm_e2e_test
 
+    - name: Lint
+      run: pnpm lint
+
     - name: Type check and build
       run: pnpm build
 

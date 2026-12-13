@@ -26,7 +26,6 @@ export class FilesService {
 
   async uploadFile(file: Express.Multer.File, tenantId: string, requestId: string, entityType: string) {
     const timestamp = Date.now();
-    const fileExtension = file.originalname.split('.').pop();
     const key = `${tenantId}/${entityType}/${requestId}/${timestamp}-${file.originalname}`;
     
     const command = new PutObjectCommand({
