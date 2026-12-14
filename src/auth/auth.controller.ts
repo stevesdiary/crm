@@ -20,6 +20,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { OAuthService, OAuthProvider, OAUTH_PROVIDERS } from './oauth.service';
 import { OAuthLinkDto, OAuthLoginDto, SsoSettingsDto } from './oauth.dto';
 import { AuthService } from './auth.service';
+import { AuditService } from '../audit/audit.service';
 import { ZodValidationPipe } from '../common/validation';
 import { registerSchema, RegisterDto, registerTenantSchema, RegisterTenantDto } from '../common/validation/schemas';
 
@@ -28,6 +29,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private oauthService: OAuthService,
+    private audit: AuditService,
   ) {}
 
   private provider(raw: string): OAuthProvider {
@@ -51,17 +53,22 @@ export class AuthController {
 
   @Post('login')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  async login(@Body() loginDto: { email: string; password: string; tenantId: string }) {
+  async login(@Request() req: any, @Body() loginDto: { email: string; password: string; tenantId: string }) {
     const user = await this.authService.validateUser(
       loginDto.email,
       loginDto.password,
       loginDto.tenantId,
     );
-    
+
     if (!user) {
+      const tenantId = await this.authService.tenantIdFor(loginDto.tenantId);
+      if (tenantId) {
+        await this.audit.record({ tenantId, action: 'auth.login_failed', actorEmail: String(loginDto.email).slice(0, 200), ip: req.ip });
+      }
       throw new UnauthorizedException('Invalid credentials');
     }
-    
+
+    await this.audit.record({ tenantId: user.tenantId, actorId: user.id, actorEmail: user.email, action: 'auth.login', metadata: { method: 'password' }, ip: req.ip });
     return this.authService.login(user);
   }
 
@@ -81,8 +88,10 @@ export class AuthController {
 
   @Post('oauth/:provider')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  oauthLogin(@Param('provider') provider: string, @Body() dto: OAuthLoginDto) {
-    return this.oauthService.login(this.provider(provider), dto.idToken, dto.tenantDomain, dto.nonce);
+  async oauthLogin(@Request() req: any, @Param('provider') provider: string, @Body() dto: OAuthLoginDto) {
+    const result = await this.oauthService.login(this.provider(provider), dto.idToken, dto.tenantDomain, dto.nonce);
+    await this.audit.record({ tenantId: result.user.tenantId, actorId: result.user.id, actorEmail: result.user.email, action: 'auth.login', metadata: { method: provider }, ip: req.ip });
+    return result;
   }
 
   @Get('oauth/identities/me')
@@ -107,12 +116,9 @@ export class AuthController {
   @Patch('sso/settings')
   @UseGuards(JwtAuthGuard, TenantGuard, RolesGuard)
   @Roles('admin')
-  updateSso(@Request() req: any, @Body() dto: SsoSettingsDto) {
-    return this.authService.updateSsoSettings(req.tenantId, dto);
-  }
-
-  @Get('tenants')
-  async getAllTenants() {
-    return this.authService.getAllTenants();
+  async updateSso(@Request() req: any, @Body() dto: SsoSettingsDto) {
+    const result = await this.authService.updateSsoSettings(req.tenantId, dto);
+    await this.audit.fromRequest(req, 'sso.settings_updated', 'tenant', req.tenantId, { allowedDomains: dto.allowedDomains });
+    return result;
   }
 }

@@ -32,6 +32,8 @@ import { SupportModule } from './support/support.module';
 import { FieldServiceModule } from './field-service/field-service.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { RolesModule } from './roles/roles.module';
+import { AuditModule } from './audit/audit.module';
+import { EventsModule } from './events/events.module';
 
 @Module({
   imports: [
@@ -71,6 +73,8 @@ import { RolesModule } from './roles/roles.module';
     FieldServiceModule,
     IntegrationsModule,
     RolesModule,
+    AuditModule,
+    EventsModule,
   ],
   providers: [
     {

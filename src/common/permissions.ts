@@ -19,13 +19,18 @@ export const RESOURCES = [
   'integrations',
   'roles',
   'users',
+  'audit',
+  'webhooks',
+  'workflows',
+  'gdpr',
+  'files',
 ] as const;
 
 export const ACTIONS = ['read', 'write'] as const;
 
 export const ALL_PERMISSIONS: string[] = RESOURCES.flatMap((r) => ACTIONS.map((a) => `${r}:${a}`));
 
-const readAll = RESOURCES.filter((r) => !['roles', 'users', 'integrations'].includes(r)).map((r) => `${r}:read`);
+const readAll = RESOURCES.filter((r) => !['roles', 'users', 'integrations', 'audit', 'webhooks', 'workflows', 'gdpr'].includes(r)).map((r) => `${r}:read`);
 const writeSet = (...rs: string[]) => rs.map((r) => `${r}:write`);
 
 export const DEFAULT_ROLES: Record<string, { description: string; permissions: string[] }> = {
@@ -37,14 +42,17 @@ export const DEFAULT_ROLES: Record<string, { description: string; permissions: s
       'roles:read',
       'users:read',
       'integrations:read',
-      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'pipeline', 'quotes', 'orders', 'engagement', 'campaigns', 'interactions', 'tickets', 'kb', 'field_service'),
+      'workflows:read',
+      'workflows:write',
+      'webhooks:read',
+      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'pipeline', 'quotes', 'orders', 'engagement', 'campaigns', 'interactions', 'tickets', 'kb', 'field_service', 'files'),
     ],
   },
   sales: {
     description: 'Contacts, leads, deals, quotes and outreach',
     permissions: [
       ...readAll,
-      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'quotes', 'orders', 'engagement', 'interactions'),
+      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'quotes', 'orders', 'engagement', 'interactions', 'files'),
     ],
   },
   support: {
@@ -55,7 +63,7 @@ export const DEFAULT_ROLES: Record<string, { description: string; permissions: s
       'tickets:read',
       'kb:read',
       'field_service:read',
-      ...writeSet('interactions', 'tickets', 'kb'),
+      ...writeSet('interactions', 'tickets', 'kb', 'files'),
     ],
   },
   technician: {

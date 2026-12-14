@@ -16,44 +16,49 @@ model Tenant {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  users         User[]
-  contacts      Contact[]
-  leads         Lead[]
-  opportunities Opportunity[]
-  tasks         Task[]
-  tickets       Ticket[]
-  healthMetrics HealthMetric[]
-  activities    Activity[]
-  notifications Notification[]
-  accounts      Account[]
-  products      Product[]
-  files         File[]
-  conversations Conversation[]
+  users                    User[]
+  contacts                 Contact[]
+  leads                    Lead[]
+  opportunities            Opportunity[]
+  tasks                    Task[]
+  tickets                  Ticket[]
+  healthMetrics            HealthMetric[]
+  activities               Activity[]
+  notifications            Notification[]
+  accounts                 Account[]
+  products                 Product[]
+  files                    File[]
+  conversations            Conversation[]
   conversationParticipants ConversationParticipant[]
-  messages      Message[]
-  smartLists SmartList[]
-  oauthIdentities OAuthIdentity[]
-  interactions Interaction[]
-  pipelineStages PipelineStage[]
-  stageHistorys StageHistory[]
-  quotes Quote[]
-  quoteLineItems QuoteLineItem[]
-  orders Order[]
-  emailTemplates EmailTemplate[]
-  sequences Sequence[]
-  sequenceEnrollments SequenceEnrollment[]
-  meetingTypes MeetingType[]
-  meetings Meeting[]
-  campaigns Campaign[]
-  campaignRecipients CampaignRecipient[]
-  landingPages LandingPage[]
-  slaPolicys SlaPolicy[]
-  ticketComments TicketComment[]
-  kbArticles KbArticle[]
-  technicians Technician[]
-  workOrders WorkOrder[]
-  roleDefinitions RoleDefinition[]
-  integrations Integration[]
+  messages                 Message[]
+  smartLists               SmartList[]
+  oauthIdentities          OAuthIdentity[]
+  interactions             Interaction[]
+  pipelineStages           PipelineStage[]
+  stageHistorys            StageHistory[]
+  quotes                   Quote[]
+  quoteLineItems           QuoteLineItem[]
+  orders                   Order[]
+  emailTemplates           EmailTemplate[]
+  sequences                Sequence[]
+  sequenceEnrollments      SequenceEnrollment[]
+  meetingTypes             MeetingType[]
+  meetings                 Meeting[]
+  campaigns                Campaign[]
+  campaignRecipients       CampaignRecipient[]
+  landingPages             LandingPage[]
+  slaPolicys               SlaPolicy[]
+  ticketComments           TicketComment[]
+  kbArticles               KbArticle[]
+  technicians              Technician[]
+  workOrders               WorkOrder[]
+  roleDefinitions          RoleDefinition[]
+  integrations             Integration[]
+  auditLogs                AuditLog[]
+  webhooks                 Webhook[]
+  webhookDeliveries        WebhookDelivery[]
+  workflows                Workflow[]
+  workflowExecutions       WorkflowExecution[]
 
   @@map("tenants")
 }
@@ -68,6 +73,12 @@ model User {
   tenantId        String    @map("tenant_id")
   emailVerified   Boolean   @default(false) @map("email_verified")
   emailVerifiedAt DateTime? @map("email_verified_at")
+
+  // Account security
+  passwordChangedAt DateTime? @map("password_changed_at")
+  totpSecret        String?   @map("totp_secret") // AES-256-GCM payload
+  totpEnabled       Boolean   @default(false) @map("totp_enabled")
+  recoveryCodes     Json?     @map("recovery_codes") // array of Argon2id hashes
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -101,30 +112,35 @@ model Contact {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  anonymizedAt DateTime? @map("anonymized_at")
+
   @@map("contacts")
 }
 
 model Lead {
-  id           String  @id @default(uuid())
-  firstName    String  @map("first_name")
-  lastName     String  @map("last_name")
+  id           String    @id @default(uuid())
+  firstName    String    @map("first_name")
+  lastName     String    @map("last_name")
   email        String?
   phone        String?
   company      String?
-  jobTitle     String? @map("job_title")
-  leadSource   String? @map("lead_source")
-  status       String  @default("new")
+  jobTitle     String?   @map("job_title")
+  leadSource   String?   @map("lead_source")
+  status       String    @default("new")
   score        Int?
-  scoreFactors Json?   @map("score_factors")
+  scoreFactors Json?     @map("score_factors")
   scoredAt     DateTime? @map("scored_at")
-  assignedTo   String? @map("assigned_to")
-  customFields Json?   @map("custom_fields")
-  tenantId     String  @map("tenant_id")
+  assignedTo   String?   @map("assigned_to")
+  customFields Json?     @map("custom_fields")
+  tenantId     String    @map("tenant_id")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+
+  convertedAt        DateTime? @map("converted_at")
+  convertedContactId String?   @map("converted_contact_id")
 
   @@map("leads")
 }
@@ -169,16 +185,16 @@ model Task {
 }
 
 model Ticket {
-  id          String  @id @default(uuid())
-  subject     String
-  description String?
-  status      String  @default("open")
-  priority    String  @default("medium")
-  assignedTo  String? @map("assigned_to")
-  contactId   String? @map("contact_id")
-  tenantId    String  @map("tenant_id")
-  category    String?
-  channel     String  @default("web")
+  id                 String    @id @default(uuid())
+  subject            String
+  description        String?
+  status             String    @default("open")
+  priority           String    @default("medium")
+  assignedTo         String?   @map("assigned_to")
+  contactId          String?   @map("contact_id")
+  tenantId           String    @map("tenant_id")
+  category           String?
+  channel            String    @default("web")
   requesterEmail     String?   @map("requester_email")
   portalToken        String?   @unique @map("portal_token")
   firstResponseDueAt DateTime? @map("first_response_due_at")
@@ -197,14 +213,14 @@ model Ticket {
 }
 
 model HealthMetric {
-  id               String                @id @default(uuid())
+  id               String             @id @default(uuid())
   score            Int
   factors          Json
   status           HealthMetricStatus
-  churnProbability Int                   @default(0) @map("churn_probability")
-  lastOutreach     DateTime?             @map("last_outreach")
-  contactId        String                @map("contact_id")
-  tenantId         String                @map("tenant_id")
+  churnProbability Int                @default(0) @map("churn_probability")
+  lastOutreach     DateTime?          @map("last_outreach")
+  contactId        String             @map("contact_id")
+  tenantId         String             @map("tenant_id")
 
   contact Contact @relation(fields: [contactId], references: [id])
   tenant  Tenant  @relation(fields: [tenantId], references: [id])
@@ -216,13 +232,13 @@ model HealthMetric {
 }
 
 model Activity {
-  id          String   @id @default(uuid())
+  id          String  @id @default(uuid())
   type        String
   description String?
-  entityType  String   @map("entity_type")
-  entityId    String   @map("entity_id")
-  userId      String   @map("user_id")
-  tenantId    String   @map("tenant_id")
+  entityType  String  @map("entity_type")
+  entityId    String  @map("entity_id")
+  userId      String  @map("user_id")
+  tenantId    String  @map("tenant_id")
   metadata    Json?
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
@@ -270,13 +286,13 @@ model Account {
 }
 
 model Product {
-  id          String  @id @default(uuid())
+  id          String   @id @default(uuid())
   name        String
   description String?
   price       Decimal?
   category    String?
-  active      Boolean @default(true)
-  tenantId    String  @map("tenant_id")
+  active      Boolean  @default(true)
+  tenantId    String   @map("tenant_id")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -314,7 +330,7 @@ enum HealthMetricStatus {
 model Conversation {
   id        String   @id @default(uuid())
   type      String   @default("direct") // direct, group
-  name      String?  // For group chats
+  name      String? // For group chats
   tenantId  String   @map("tenant_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -347,7 +363,7 @@ model Message {
   conversationId String   @map("conversation_id")
   senderId       String   @map("sender_id")
   tenantId       String   @map("tenant_id")
-  readBy         Json?    // Array of user IDs who read the message
+  readBy         Json? // Array of user IDs who read the message
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -380,21 +396,21 @@ model SmartList {
 
 // Unified omni-channel interaction log (email, call, chat, sms, social, whatsapp, meeting)
 model Interaction {
-  id          String    @id @default(uuid())
+  id          String   @id @default(uuid())
   channel     String
-  direction   String    @default("outbound") // inbound | outbound
+  direction   String   @default("outbound") // inbound | outbound
   subject     String?
   body        String?
-  contactId   String?   @map("contact_id")
-  leadId      String?   @map("lead_id")
-  ticketId    String?   @map("ticket_id")
-  userId      String?   @map("user_id")
-  durationSec Int?      @map("duration_sec")
+  contactId   String?  @map("contact_id")
+  leadId      String?  @map("lead_id")
+  ticketId    String?  @map("ticket_id")
+  userId      String?  @map("user_id")
+  durationSec Int?     @map("duration_sec")
   outcome     String?
-  occurredAt  DateTime  @default(now()) @map("occurred_at")
+  occurredAt  DateTime @default(now()) @map("occurred_at")
   metadata    Json?
-  tenantId    String    @map("tenant_id")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  tenantId    String   @map("tenant_id")
+  createdAt   DateTime @default(now()) @map("created_at")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -707,14 +723,14 @@ model KbArticle {
 }
 
 model Technician {
-  id       String  @id @default(uuid())
-  name     String
-  email    String?
-  phone    String?
-  userId   String? @map("user_id")
-  skills   Json    @default("[]") // string[]
-  active   Boolean @default(true)
-  tenantId String  @map("tenant_id")
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  userId    String?  @map("user_id")
+  skills    Json     @default("[]") // string[]
+  active    Boolean  @default(true)
+  tenantId  String   @map("tenant_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -725,24 +741,24 @@ model Technician {
 }
 
 model WorkOrder {
-  id             String    @id @default(uuid())
-  number         String
-  title          String
-  description    String?
-  status         String    @default("unassigned") // unassigned | scheduled | in_progress | completed | cancelled
-  priority       String    @default("medium")
-  requiredSkills Json      @default("[]") @map("required_skills")
-  address        String?
-  contactId      String?   @map("contact_id")
-  ticketId       String?   @map("ticket_id")
-  technicianId   String?   @map("technician_id")
-  scheduledStart DateTime? @map("scheduled_start")
-  scheduledEnd   DateTime? @map("scheduled_end")
-  completedAt    DateTime? @map("completed_at")
-  completionNotes String?  @map("completion_notes")
-  tenantId       String    @map("tenant_id")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  id              String    @id @default(uuid())
+  number          String
+  title           String
+  description     String?
+  status          String    @default("unassigned") // unassigned | scheduled | in_progress | completed | cancelled
+  priority        String    @default("medium")
+  requiredSkills  Json      @default("[]") @map("required_skills")
+  address         String?
+  contactId       String?   @map("contact_id")
+  ticketId        String?   @map("ticket_id")
+  technicianId    String?   @map("technician_id")
+  scheduledStart  DateTime? @map("scheduled_start")
+  scheduledEnd    DateTime? @map("scheduled_end")
+  completedAt     DateTime? @map("completed_at")
+  completionNotes String?   @map("completion_notes")
+  tenantId        String    @map("tenant_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   tenant     Tenant      @relation(fields: [tenantId], references: [id])
   technician Technician? @relation(fields: [technicianId], references: [id])
@@ -768,18 +784,18 @@ model RoleDefinition {
 }
 
 model Integration {
-  id            String    @id @default(uuid())
-  provider      String // slack | teams | gmail | outlook | quickbooks | xero | sap | netsuite ...
-  category      String // email | chat | accounting | erp
-  name          String
-  status        String    @default("connected") // connected | error | disconnected
-  config        Json? // non-secret settings only
-  credentials   String? // AES-256-GCM payload, never returned by the API
-  lastSyncAt    DateTime? @map("last_sync_at")
-  lastError     String?   @map("last_error")
-  tenantId      String    @map("tenant_id")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  id          String    @id @default(uuid())
+  provider    String // slack | teams | gmail | outlook | quickbooks | xero | sap | netsuite ...
+  category    String // email | chat | accounting | erp
+  name        String
+  status      String    @default("connected") // connected | error | disconnected
+  config      Json? // non-secret settings only
+  credentials String? // AES-256-GCM payload, never returned by the API
+  lastSyncAt  DateTime? @map("last_sync_at")
+  lastError   String?   @map("last_error")
+  tenantId    String    @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
@@ -804,4 +820,105 @@ model OAuthIdentity {
   @@unique([provider, subject, tenantId])
   @@index([userId])
   @@map("oauth_identities")
+}
+
+// ---------------------------------------------------------------------------
+// Governance and automation
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  action     String // e.g. auth.login, role.assigned, gdpr.erased
+  actorId    String?  @map("actor_id")
+  actorEmail String?  @map("actor_email")
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  ip         String?
+  tenantId   String   @map("tenant_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, action])
+  @@map("audit_logs")
+}
+
+model Webhook {
+  id             String    @id @default(uuid())
+  name           String
+  url            String
+  secret         String // AES-256-GCM payload; used to sign deliveries
+  events         String[]
+  active         Boolean   @default(true)
+  failureCount   Int       @default(0) @map("failure_count")
+  lastDeliveryAt DateTime? @map("last_delivery_at")
+  lastStatus     String?   @map("last_status")
+  tenantId       String    @map("tenant_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  tenant     Tenant            @relation(fields: [tenantId], references: [id])
+  deliveries WebhookDelivery[]
+
+  @@index([tenantId])
+  @@map("webhooks")
+}
+
+model WebhookDelivery {
+  id             String   @id @default(uuid())
+  webhookId      String   @map("webhook_id")
+  event          String
+  payload        Json
+  status         String // success | failed
+  responseStatus Int?     @map("response_status")
+  error          String?
+  durationMs     Int?     @map("duration_ms")
+  tenantId       String   @map("tenant_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+
+  @@index([webhookId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+model Workflow {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  trigger     String // event name, e.g. lead.created
+  conditions  Json      @default("[]") // [{ field, op, value }]
+  actions     Json      @default("[]") // [{ type, ...config }]
+  active      Boolean   @default(true)
+  runCount    Int       @default(0) @map("run_count")
+  lastRunAt   DateTime? @map("last_run_at")
+  tenantId    String    @map("tenant_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  tenant     Tenant              @relation(fields: [tenantId], references: [id])
+  executions WorkflowExecution[]
+
+  @@index([tenantId, trigger])
+  @@map("workflows")
+}
+
+model WorkflowExecution {
+  id         String   @id @default(uuid())
+  workflowId String   @map("workflow_id")
+  event      String
+  status     String // success | failed | skipped
+  result     Json?
+  error      String?
+  tenantId   String   @map("tenant_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([workflowId, createdAt])
+  @@map("workflow_executions")
 }

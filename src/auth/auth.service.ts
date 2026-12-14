@@ -100,6 +100,11 @@ export class AuthService {
     return tenant?.id ?? null;
   }
 
+  /** Tenant id for an id or domain (used to attribute failed sign-ins). */
+  tenantIdFor(idOrDomain: string): Promise<string | null> {
+    return this.resolveTenantId(String(idOrDomain));
+  }
+
   async validateUser(email: string, password: string, tenantIdOrDomain: string) {
     const tenantId = await this.resolveTenantId(tenantIdOrDomain);
     if (!tenantId) return null;
@@ -141,34 +146,6 @@ export class AuthService {
     settings.sso = { allowedDomains, defaultRole: dto.defaultRole && dto.defaultRole !== 'admin' ? dto.defaultRole : 'user' };
     await this.prisma.tenant.update({ where: { id: tenantId }, data: { settings } });
     return settings.sso;
-  }
-
-  async getAllTenants() {
-    const tenants = await this.prisma.tenant.findMany({
-      select: {
-        id: true,
-        name: true,
-        domain: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-        _count: {
-          select: {
-            users: true,
-            contacts: true,
-            leads: true,
-            opportunities: true,
-            tasks: true,
-            tickets: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
-
-    return tenants;
   }
 
   // OTP Verification Methods
