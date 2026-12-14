@@ -35,6 +35,7 @@ import { RolesModule } from './roles/roles.module';
 import { AuditModule } from './audit/audit.module';
 import { GdprModule } from './gdpr/gdpr.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 import { SecurityModule } from './security/security.module';
 import { EventsModule } from './events/events.module';
 
@@ -79,6 +80,7 @@ import { EventsModule } from './events/events.module';
     AuditModule,
     GdprModule,
     WebhooksModule,
+    WorkflowsModule,
     SecurityModule,
     EventsModule,
   ],
