@@ -16,7 +16,13 @@ A multi-tenant CRM built with **NestJS + Prisma + PostgreSQL** (this repository)
 | **Omni-channel** | One log for email, calls, chat, social, SMS and meetings, with per-channel statistics | Built (logging) |
 | **Support & self-service** | Tickets with SLA timers, internal notes, knowledge base, public help centre where customers track requests | Built |
 | **Field service** | Technicians with skills, work orders, skill and availability matching, auto-assign, weekly schedule board | Built |
-| **Sign-in & security** | Google and Microsoft sign-in, Argon2id passwords, roles and permissions, tenant isolation, encrypted integration credentials | Built |
+| **Sign-in & security** | Google and Microsoft sign-in, Argon2id passwords, two-step sign-in (authenticator app + recovery codes), password change that signs out other devices, roles and permissions, tenant isolation, encrypted integration credentials | Built |
+| **Audit log** | Who signed in, changed roles, connected integrations, exported or erased data. Filterable, CSV export (spreadsheet-formula safe), secrets scrubbed | Built |
+| **Privacy (GDPR)** | Find a person by email, export their data as JSON, anonymise or erase them. Every step is audited | Built |
+| **Workflows** | When X happens and conditions match, create a task, send a notification or update a record. Dry-run, run history, hourly run cap | Built |
+| **Webhooks** | Signed (HMAC-SHA256) event delivery to your own URLs with retries, delivery history, secret rotation and SSRF protection | Built |
+| **Files** | Upload (type and content checked), download and time-limited share links, per-tenant isolation | Built; needs B2 storage configured |
+| **Import, convert, email** | CSV contact import with dry-run preview, lead to contact (and deal) conversion, one-to-one email logged on the timeline | Built (email needs SMTP) |
 | **Integrations** | Slack and Microsoft Teams alerts (live). Gmail, Outlook, QuickBooks, Xero, SAP, NetSuite store credentials securely | Chat: built. Others: *sync not built* |
 | **Mobile** | Responsive layout and installable web app (PWA manifest) | Responsive web. Native apps: *not built* |
 | **Also present** | Tasks, activities, notifications, accounts, products, file storage (S3-compatible), internal chat over WebSockets, analytics | Built (older modules) |
@@ -99,7 +105,9 @@ Copy `.env.example` and fill in the values. **Never commit `.env`.** The values 
 | `PUBLIC_API_URL` | Email campaigns | Public base URL of the API, used in unsubscribe and tracking links |
 | `OUTBOUND_DRY_RUN` | Development and tests | `true` means no email or SMS provider is ever contacted; sends are recorded as delivered |
 | `SEQUENCE_RUNNER_ENABLED` | Optional | `true` runs due sequence steps every 5 minutes. Otherwise use the "Run due steps" button |
-| `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION` | File uploads | S3-compatible storage (Backblaze B2) |
+| `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION` | File uploads | S3-compatible storage (Backblaze B2). Uploads answer 503 until these are set |
+| `WEBHOOKS_ALLOW_PRIVATE_NETWORKS` | Tests and local development only | Leave unset or `false` in production. `true` lets webhooks call private addresses, which disables the SSRF protection |
+| `WEBHOOK_RETRY_DELAYS_MS` | Optional | Comma-separated retry delays for webhook delivery (default `1000,5000`, so up to three attempts) |
 
 The API fails fast on missing integration encryption settings when a credential is saved, and never prints or returns secret values.
 
@@ -145,10 +153,18 @@ Admins can customise any role except `admin`, or create new ones, under *Team & 
 | Support | `/tickets`, `/tickets/sla/summary`, `/kb/articles` |
 | Field service | `/field-service/technicians`, `/work-orders`, `/work-orders/:id/matches`, `/scheduler` |
 | Integrations | `/integrations/catalog`, `/integrations` |
+| Security | `GET /auth/security`, `POST /auth/security/change-password`, `/auth/2fa/setup`, `/auth/2fa/enable`, `/auth/2fa/disable`, `/auth/2fa/login` |
+| Audit | `GET /audit/logs`, `/audit/actions`, `/audit/export` |
+| Privacy | `GET /gdpr/search?email=`, `GET /gdpr/:type/:id/export`, `POST /gdpr/:type/:id/anonymize`, `/erase` (`type` is `contacts` or `leads`; body `{"confirm":true}`) |
+| Webhooks | `/webhooks`, `/webhooks/events`, `POST /webhooks/:id/test`, `/rotate-secret`, `GET /webhooks/:id/deliveries` |
+| Workflows | `/workflows`, `/workflows/meta`, `POST /workflows/:id/toggle`, `/test`, `GET /workflows/:id/executions` |
+| Files | `/files`, `/files/status`, `POST /files/upload`, `GET /files/:id/download`, `POST /files/:id/share`, `DELETE /files/:id` |
+| Conversion & import | `POST /leads/:id/convert`, `GET /leads/stats/sources`, `POST /contacts/import?dryRun=`, `POST /interactions/email` |
+| Records | `/accounts`, `/tasks`, `/notifications` (personal), `/notifications/unread-count`, `/analytics/*` |
 
 **Public endpoints** (no sign-in, rate limited, whitelisted fields only): `/public/:workspace/kb`, `/public/:workspace/tickets`, `/public/portal/tickets/:token`, `/public/:workspace/landing/:slug`, `/public/m/open/:token`, `/public/m/unsubscribe/:token`.
 
-Client routes: `/dashboard`, `/contacts`, `/leads`, `/pipeline`, `/quotes`, `/engagement`, `/marketing`, `/inbox`, `/support`, `/field-service`, `/integrations`, `/team`, plus public `/portal/:workspace` and `/p/:workspace/:page`.
+Client routes: `/dashboard`, `/analytics`, `/tasks`, `/contacts`, `/accounts`, `/leads`, `/pipeline`, `/quotes`, `/products`, `/engagement`, `/marketing`, `/inbox`, `/support`, `/field-service`, `/files`, `/workflows`, `/webhooks`, `/integrations`, `/team`, `/audit`, `/privacy`, `/notifications`, `/account/security`, plus public `/portal/:workspace` and `/p/:workspace/:page`.
 
 ## Architecture
 
@@ -191,7 +207,10 @@ client/src/
 - **Input:** validated DTOs reject unknown fields, so clients can't set fields like `tenantId` or totals.
 - **Secrets:** integration credentials are encrypted with AES-256-GCM before storage and are never returned by the API.
 - **Outbound calls:** Slack and Teams webhook URLs must be `https` on official domains, and redirects are refused.
-- **Sign-in:** rate limited, with constant-time handling for unknown users.
+- **Sign-in:** rate limited, with constant-time handling for unknown users. Two-step codes are single-use, locked out after repeated failures, and the password-only step never counts as a session. Changing a password invalidates older tokens.
+- **Webhooks:** https only, public addresses only (re-checked when the connection is made, which defeats DNS rebinding), no redirects, responses never read, payloads signed with a per-webhook secret that is shown once.
+- **Files:** the tenant comes from the token, never from a client-supplied key; types are checked by extension and file signature; download links expire in minutes.
+- **Audit:** secret-looking values are scrubbed before they are stored; the CSV export neutralises spreadsheet formulas.
 - **Public pages:** per-endpoint rate limits, unguessable ticket tokens, a honeypot field on forms, and article text is shown as plain text.
 
 ## Testing
@@ -203,7 +222,7 @@ pnpm jest tests/platform.unit.test.ts        # a single unit-test file
 pnpm exec tsc --noEmit                       # type-check
 pnpm lint                                    # eslint, fails on warnings
 
-# API end-to-end (real Postgres + Redis, 95 tests across 11 files; runs in CI)
+# API end-to-end (real Postgres + Redis, 188 tests across 19 files; runs in CI)
 docker compose -f docker-compose.e2e.yml up -d
 export E2E_DATABASE_URL='postgresql://postgres:<password from docker-compose.e2e.yml>@127.0.0.1:55432/crm_e2e_test'
 export E2E_REDIS_URL='redis://127.0.0.1:56379'
@@ -223,7 +242,8 @@ pnpm exec tsc --noEmit && pnpm build
 
 ## Known limitations
 
-- **Not built:** SMS delivery, social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), workflow automation, outbound webhooks, GDPR tooling, audit log, native mobile apps. Some older client pages for these exist but have no API behind them and are not routed.
+- **Not built:** SMS delivery (no provider is wired), social posting, Gmail/Outlook/QuickBooks/Xero/SAP/NetSuite sync (credentials can be stored), native mobile apps. About 35 older client pages from before the redesign are still in `client/src/pages` but are not routed; they are superseded by the screens above.
+- **Not verified against real services:** Google/Microsoft sign-in, SMTP delivery, Slack/Teams and webhook receivers over the internet, and Backblaze B2. Everything else is covered by the automated suites.
 - **Docker image:** the `Dockerfile` was rewritten for pnpm (multi-stage, Node 20, runs as the unprivileged `node` user, `/health` health check). Its steps were verified outside Docker, because no Docker daemon was running here; run `docker build .` once to confirm before relying on the CI `build` job.
 - **Session storage:** the client keeps its token in `localStorage`; an httpOnly cookie with CSRF protection would be stronger.
 

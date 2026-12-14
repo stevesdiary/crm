@@ -41,7 +41,15 @@ instead if you prefer.
 | `leads` | CRUD, tenant isolation, input handling, admin-only delete |
 | `chat` | REST and WebSocket access control, no password hashes in responses, tenant push rooms |
 | `integrations` | catalog, SSRF guard, credentials encrypted at rest |
+| `audit` | what is recorded, filters, CSV export safety, secret scrubbing, tenant isolation |
+| `security` | change password and token invalidation, two-step enrol/login/lockout/replay, recovery codes |
+| `gdpr` | search, export, anonymise, erase, permissions, audit trail |
+| `webhooks` | CRUD, SSRF rules, signing, retries, auto-disable, secret shown once |
+| `workflows` | triggers, conditions, actions, dry run, run cap, tenant isolation |
+| `files` | upload validation, tenant isolation, download and share links, storage not configured |
+| `conversion` | lead conversion, CSV import (dry run and commit), one-to-one email |
+| `core-records` | accounts, tasks, notifications, activities, analytics: tenant isolation and permissions |
 
 Each file creates its own uniquely named tenants and client IP, so files are independent.
 
-Not covered (needs real accounts): real Google/Microsoft sign-in, real SMTP/SMS, live Slack/Teams webhooks.
+Not covered (needs real accounts): real Google/Microsoft sign-in, real SMTP/SMS, live Slack/Teams and webhook receivers, real Backblaze B2.
