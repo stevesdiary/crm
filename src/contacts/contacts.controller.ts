@@ -2,34 +2,36 @@ import { Controller, Get, Post, Body, Param, Patch, Delete, UseGuards, Request }
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/tenant.guard';
 import { ContactsService } from './contacts.service';
-import { CreateContactDto } from '../common/dto/create-contact.dto';
+import { CreateContactDto, UpdateContactDto } from '../common/dto/create-contact.dto';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermissions } from '../common/decorators/permissions.decorator';
 
 @Controller('contacts')
-@UseGuards(JwtAuthGuard, TenantGuard)
+@UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
 export class ContactsController {
   constructor(private contactsService: ContactsService) {}
 
-  @Post()
+  @Post() @RequirePermissions('contacts:write')
   create(@Request() req: any, @Body() createDto: CreateContactDto) {
     return this.contactsService.create(req.tenantId, createDto);
   }
 
-  @Get()
+  @Get() @RequirePermissions('contacts:read')
   findAll(@Request() req: any) {
     return this.contactsService.findAll(req.tenantId);
   }
 
-  @Get(':id')
+  @Get(':id') @RequirePermissions('contacts:read')
   findOne(@Request() req: any, @Param('id') id: string) {
     return this.contactsService.findOne(req.tenantId, id);
   }
 
-  @Patch(':id')
-  update(@Request() req: any, @Param('id') id: string, @Body() updateDto: Partial<CreateContactDto>) {
+  @Patch(':id') @RequirePermissions('contacts:write')
+  update(@Request() req: any, @Param('id') id: string, @Body() updateDto: UpdateContactDto) {
     return this.contactsService.update(req.tenantId, id, updateDto);
   }
 
-  @Delete(':id')
+  @Delete(':id') @RequirePermissions('contacts:write')
   remove(@Request() req: any, @Param('id') id: string) {
     return this.contactsService.remove(req.tenantId, id);
   }

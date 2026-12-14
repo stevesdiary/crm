@@ -38,6 +38,12 @@ export class NotificationsRepository extends PrismaBaseRepository<Notification> 
     return this.update(tenantId, id, { read: true });
   }
 
+  /** Marks a notification read only if it belongs to this user in this tenant. */
+  async updateOwn(tenantId: string, userId: string, id: string): Promise<Notification | null> {
+    const res = await this.getModel().updateMany({ where: { id, tenantId, userId }, data: { read: true } });
+    return res.count ? this.getModel().findFirst({ where: { id, tenantId, userId } }) : null;
+  }
+
   /**
    * Mark all notifications as read for a user
    */

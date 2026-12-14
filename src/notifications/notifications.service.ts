@@ -9,15 +9,18 @@ export class NotificationsService {
     return this.notificationsRepository.create(tenantId, data);
   }
 
-  async findAll(tenantId: string, userId?: string) {
-    if (userId) {
-      return this.notificationsRepository.findByUser(tenantId, userId);
-    }
-    return this.notificationsRepository.findAll(tenantId);
+  async findAll(tenantId: string, userId: string) {
+    return this.notificationsRepository.findByUser(tenantId, userId);
   }
 
   async markAsRead(tenantId: string, id: string) {
     return this.notificationsRepository.markAsRead(tenantId, id);
+  }
+
+  /** Marks one of the user's own notifications; null if it is not theirs. */
+  async markOwnAsRead(tenantId: string, userId: string, id: string) {
+    const res = await this.notificationsRepository.updateOwn(tenantId, userId, id);
+    return res;
   }
 
   async markAllAsRead(tenantId: string, userId: string) {

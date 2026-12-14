@@ -24,6 +24,9 @@ export const RESOURCES = [
   'workflows',
   'gdpr',
   'files',
+  'accounts',
+  'tasks',
+  'analytics',
 ] as const;
 
 export const ACTIONS = ['read', 'write'] as const;
@@ -45,14 +48,14 @@ export const DEFAULT_ROLES: Record<string, { description: string; permissions: s
       'workflows:read',
       'workflows:write',
       'webhooks:read',
-      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'pipeline', 'quotes', 'orders', 'engagement', 'campaigns', 'interactions', 'tickets', 'kb', 'field_service', 'files'),
+      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'pipeline', 'quotes', 'orders', 'engagement', 'campaigns', 'interactions', 'tickets', 'kb', 'field_service', 'files', 'accounts', 'tasks'),
     ],
   },
   sales: {
     description: 'Contacts, leads, deals, quotes and outreach',
     permissions: [
       ...readAll,
-      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'quotes', 'orders', 'engagement', 'interactions', 'files'),
+      ...writeSet('contacts', 'leads', 'smartlists', 'opportunities', 'quotes', 'orders', 'engagement', 'interactions', 'files', 'accounts', 'tasks'),
     ],
   },
   support: {
@@ -63,7 +66,7 @@ export const DEFAULT_ROLES: Record<string, { description: string; permissions: s
       'tickets:read',
       'kb:read',
       'field_service:read',
-      ...writeSet('interactions', 'tickets', 'kb', 'files'),
+      ...writeSet('interactions', 'tickets', 'kb', 'files', 'tasks'),
     ],
   },
   technician: {
@@ -74,7 +77,7 @@ export const DEFAULT_ROLES: Record<string, { description: string; permissions: s
   // Legacy default role assigned by /auth/signup before RBAC existed
   user: {
     description: 'Standard user (legacy default)',
-    permissions: [...readAll, ...writeSet('contacts', 'leads', 'opportunities', 'interactions', 'tickets')],
+    permissions: [...readAll, ...writeSet('contacts', 'leads', 'opportunities', 'interactions', 'tickets', 'tasks', 'accounts')],
   },
 };
 

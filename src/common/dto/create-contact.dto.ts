@@ -1,4 +1,5 @@
 import { IsString, IsEmail, IsOptional, IsObject } from 'class-validator';
+import { PartialType } from '@nestjs/swagger';
 
 export class CreateContactDto {
   @IsString()
@@ -37,3 +38,5 @@ export class CreateContactDto {
 
   // tenantId is never accepted from the client; it comes from the JWT
 }
+
+export class UpdateContactDto extends PartialType(CreateContactDto) {}

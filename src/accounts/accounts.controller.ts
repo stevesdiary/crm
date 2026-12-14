@@ -1,56 +1,41 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, UsePipes } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Request, UseGuards, NotFoundException } from '@nestjs/common';
 import { AccountsService } from './accounts.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/tenant.guard';
-import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
-import {
-  createAccountSchema,
-  updateAccountSchema,
-  accountQuerySchema,
-  accountParamsSchema,
-  CreateAccountDto,
-  UpdateAccountDto,
-  AccountQueryDto,
-  AccountParamsDto
-} from './accounts.validation';
+import { PermissionsGuard } from '../common/guards/permissions.guard';
+import { RequirePermissions } from '../common/decorators/permissions.decorator';
+import { CreateAccountDto, UpdateAccountDto } from './accounts.dto';
+
 
 @Controller('accounts')
-@UseGuards(JwtAuthGuard, TenantGuard)
+@UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
 export class AccountsController {
   constructor(private readonly accountsService: AccountsService) {}
 
-  @Post()
-  @UsePipes(new ZodValidationPipe(createAccountSchema))
-  create(@Body() createAccountDto: CreateAccountDto) {
-    return this.accountsService.create(createAccountDto.tenantId, createAccountDto);
+  @Post() @RequirePermissions('accounts:write')
+  create(@Request() req: any, @Body() dto: CreateAccountDto) {
+    return this.accountsService.create(req.tenantId, dto);
   }
 
-  @Get()
-  findAll(@Query(new ZodValidationPipe(accountQuerySchema)) query: AccountQueryDto) {
-    return this.accountsService.findAll(query.tenantId);
+  @Get() @RequirePermissions('accounts:read')
+  findAll(@Request() req: any) {
+    return this.accountsService.findAll(req.tenantId);
   }
 
-  @Get(':id')
-  findOne(
-    @Param(new ZodValidationPipe(accountParamsSchema)) params: AccountParamsDto,
-    @Query(new ZodValidationPipe(accountQuerySchema)) query: AccountQueryDto
-  ) {
-    return this.accountsService.findOne(query.tenantId, params.id);
+  @Get(':id') @RequirePermissions('accounts:read')
+  async findOne(@Request() req: any, @Param('id') id: string) {
+    const account = await this.accountsService.findOne(req.tenantId, id);
+    if (!account) throw new NotFoundException('Account not found');
+    return account;
   }
 
-  @Patch(':id')
-  update(
-    @Param(new ZodValidationPipe(accountParamsSchema)) params: AccountParamsDto,
-    @Body(new ZodValidationPipe(updateAccountSchema)) updateAccountDto: UpdateAccountDto
-  ) {
-    return this.accountsService.update(updateAccountDto.tenantId, params.id, updateAccountDto);
+  @Patch(':id') @RequirePermissions('accounts:write')
+  update(@Request() req: any, @Param('id') id: string, @Body() dto: UpdateAccountDto) {
+    return this.accountsService.update(req.tenantId, id, dto);
   }
 
-  @Delete(':id')
-  remove(
-    @Param(new ZodValidationPipe(accountParamsSchema)) params: AccountParamsDto,
-    @Query(new ZodValidationPipe(accountQuerySchema)) query: AccountQueryDto
-  ) {
-    return this.accountsService.remove(query.tenantId, params.id);
+  @Delete(':id') @RequirePermissions('accounts:write')
+  remove(@Request() req: any, @Param('id') id: string) {
+    return this.accountsService.remove(req.tenantId, id);
   }
 }

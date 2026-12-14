@@ -8,6 +8,14 @@ import { IBaseRepository } from './base.repository';
  * Provides common database operations for all entities.
  * Automatically handles tenant isolation and error handling.
  */
+/** Fields a caller must never be able to set through create or update. */
+const PROTECTED = ['id', 'tenantId', 'createdAt', 'updatedAt'] as const;
+function stripProtected<T>(data: Partial<T>): Partial<T> {
+  const copy: Record<string, unknown> = { ...(data as Record<string, unknown>) };
+  for (const k of PROTECTED) delete copy[k];
+  return copy as Partial<T>;
+}
+
 @Injectable()
 export abstract class PrismaBaseRepository<T> implements IBaseRepository<T> {
   protected readonly logger: Logger;
@@ -34,7 +42,7 @@ export abstract class PrismaBaseRepository<T> implements IBaseRepository<T> {
       
       const model = this.getModel();
       return await model.create({
-        data: { ...data, tenantId },
+        data: { ...stripProtected(data), tenantId },
       });
     } catch (error) {
       this.logger.error(`Error creating ${this.modelName}:`, error);
@@ -105,7 +113,7 @@ export abstract class PrismaBaseRepository<T> implements IBaseRepository<T> {
       const model = this.getModel();
       return await model.update({
         where: { id },
-        data,
+        data: stripProtected(data),
       });
     } catch (error) {
       this.logger.error(`Error updating ${this.modelName}:`, error);
