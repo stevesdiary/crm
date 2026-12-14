@@ -22,7 +22,14 @@ export function makeApi(baseUrl: string, ip: string) {
     const res = await req;
     return { status: res.status, body: res.body, headers: res.headers as Record<string, string>, text: res.text };
   };
+  const upload = async (path: string, token: string | null, file: { name: string; type: string; data: Buffer }): Promise<Res> => {
+    let req = request(baseUrl).post(path).set('X-Forwarded-For', ip);
+    if (token) req = req.set('Authorization', `Bearer ${token}`);
+    const res = await req.attach('file', file.data, { filename: file.name, contentType: file.type });
+    return { status: res.status, body: res.body, headers: res.headers as Record<string, string>, text: res.text };
+  };
   return {
+    upload,
     get: (p: string, t?: string | null) => send('get', p, t),
     post: (p: string, t?: string | null, b?: unknown) => send('post', p, t, b ?? {}),
     patch: (p: string, t?: string | null, b?: unknown) => send('patch', p, t, b ?? {}),

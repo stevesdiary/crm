@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import { AppModule } from '../../../src/app.module';
 import { configureApp } from '../../../src/app.setup';
 import { PrismaService } from '../../../src/prisma/prisma.service';
@@ -13,8 +13,10 @@ export interface TestApp {
 }
 
 /** Boots the real AppModule with the same global setup as main.ts. */
-export async function bootApp(): Promise<TestApp> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+/** `customize` can override providers, e.g. swap object storage for an in-memory fake. */
+export async function bootApp(customize?: (builder: TestingModuleBuilder) => TestingModuleBuilder): Promise<TestApp> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  const moduleRef = await (customize ? customize(builder) : builder).compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
   // Lets each test file present its own client IP (X-Forwarded-For) so the
