@@ -91,10 +91,11 @@ export class EmailService {
   }
 
   /** Generic transactional/marketing send. Throws on delivery failure. */
-  async sendMail(to: string, subject: string, html: string, text?: string): Promise<void> {
+  async sendMail(to: string, subject: string, html: string, text?: string, replyTo?: string): Promise<void> {
     await this.transporter.sendMail({
       from: `"${this.configService.get<string>('SMTP_FROM_NAME')}" <${this.configService.get<string>('SMTP_FROM_EMAIL')}>`,
       to,
+      ...(replyTo ? { replyTo } : {}),
       subject,
       html,
       text: text ?? html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),

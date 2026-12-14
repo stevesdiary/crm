@@ -14,7 +14,7 @@ describe('LeadsService', () => {
     updateScore: jest.fn(),
   };
   const events = { emit: jest.fn() };
-  const service = new LeadsService(repo as unknown as LeadsRepository, events as unknown as EventsService);
+  const service = new LeadsService(repo as unknown as LeadsRepository, events as unknown as EventsService, {} as any, {} as any);
 
   beforeEach(() => jest.resetAllMocks());
 

@@ -4,7 +4,8 @@ import { TenantGuard } from '../auth/tenant.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RequirePermissions } from '../common/decorators/permissions.decorator';
 import { InteractionsService } from './interactions.service';
-import { LogInteractionDto } from './omnichannel.dto';
+import { LogInteractionDto, SendEmailDto } from './omnichannel.dto';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('interactions')
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
@@ -13,6 +14,10 @@ export class OmnichannelController {
 
   @Post() @RequirePermissions('interactions:write')
   log(@Request() req: any, @Body() dto: LogInteractionDto) { return this.interactions.log(req.tenantId, req.user.id, dto); }
+
+  @Post('email') @RequirePermissions('interactions:write')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  sendEmail(@Request() req: any, @Body() dto: SendEmailDto) { return this.interactions.sendEmail(req.tenantId, req.user, dto); }
 
   @Get() @RequirePermissions('interactions:read')
   list(

@@ -1,10 +1,50 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { EmailService } from '../email/email.service';
+import { escapeHtml, isOutboundDryRun } from '../common/utils';
 import { PrismaService } from '../prisma/prisma.service';
-import { LogInteractionDto } from './omnichannel.dto';
+import { LogInteractionDto, SendEmailDto } from './omnichannel.dto';
 
 @Injectable()
 export class InteractionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(InteractionsService.name);
+
+  constructor(private readonly prisma: PrismaService, private readonly email: EmailService) {}
+
+  /**
+   * One-to-one email from a person to a contact or lead, recorded on their timeline.
+   * Honours OUTBOUND_DRY_RUN (nothing leaves the server) and says plainly when SMTP is missing.
+   * Replies go to the sender's own address; the body is sent as plain, escaped text.
+   */
+  async sendEmail(tenantId: string, user: { id: string; email: string }, dto: SendEmailDto) {
+    if (!!dto.contactId === !!dto.leadId) throw new BadRequestException('Choose either a contact or a lead');
+    const person = dto.contactId
+      ? await this.prisma.contact.findFirst({ where: { id: dto.contactId, tenantId }, select: { email: true, firstName: true } })
+      : await this.prisma.lead.findFirst({ where: { id: dto.leadId, tenantId }, select: { email: true, firstName: true } });
+    if (!person) throw new NotFoundException(dto.contactId ? 'Contact not found' : 'Lead not found');
+    if (!person.email) throw new BadRequestException('That person has no email address');
+
+    const dryRun = isOutboundDryRun();
+    if (!dryRun && !this.email.isConfigured()) throw new ServiceUnavailableException('Email is not set up on this server yet');
+
+    let status: 'sent' | 'failed' = 'sent';
+    if (!dryRun) {
+      try {
+        const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;white-space:pre-wrap">${escapeHtml(dto.body)}</div>`;
+        await this.email.sendMail(person.email, dto.subject, html, dto.body, user.email);
+      } catch (e) {
+        status = 'failed';
+        this.logger.error(`Email to a ${dto.contactId ? 'contact' : 'lead'} failed: ${e instanceof Error ? e.message : e}`);
+      }
+    }
+    const interaction = await this.prisma.interaction.create({
+      data: {
+        tenantId, userId: user.id, channel: 'email', direction: 'outbound', subject: dto.subject, body: dto.body,
+        contactId: dto.contactId, leadId: dto.leadId, outcome: 'none', occurredAt: new Date(), metadata: { status, dryRun },
+      },
+    });
+    if (status === 'failed') throw new BadGatewayException('The email could not be sent. It was saved on the timeline as failed.');
+    return { ...interaction, delivery: dryRun ? 'dry_run' : 'sent' };
+  }
 
   async log(tenantId: string, userId: string | null, dto: LogInteractionDto) {
     if (!dto.contactId && !dto.leadId && !dto.ticketId) {
