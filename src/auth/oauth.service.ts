@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createRemoteJWKSet, jwtVerify, JWTPayload } from 'jose';
 import { hashPassword } from '../common/password';
+import { publicUser } from '../common/user.util';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -210,7 +211,7 @@ export class OAuthService {
 
   private issue(user: { id: string; email: string; tenantId: string; status: string; password?: string; [k: string]: any }) {
     if (user.status !== 'active') throw new ForbiddenException('Account is disabled');
-    const { password, ...safe } = user;
+    const safe = publicUser(user);
     return {
       access_token: this.jwt.sign({ email: user.email, sub: user.id, tenantId: user.tenantId }),
       user: safe,

@@ -33,6 +33,7 @@ import { FieldServiceModule } from './field-service/field-service.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { RolesModule } from './roles/roles.module';
 import { AuditModule } from './audit/audit.module';
+import { SecurityModule } from './security/security.module';
 import { EventsModule } from './events/events.module';
 
 @Module({
@@ -74,6 +75,7 @@ import { EventsModule } from './events/events.module';
     IntegrationsModule,
     RolesModule,
     AuditModule,
+    SecurityModule,
     EventsModule,
   ],
   providers: [

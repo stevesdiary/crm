@@ -92,4 +92,26 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const ttl = await this.client.ttl(key);
     return ttl > 0 ? ttl : 0;
   }
+
+  // Generic helpers for security counters and one-time markers
+  async incrWithExpire(key: string, ttlSeconds: number): Promise<number> {
+    const n = await this.client.incr(key);
+    if (n === 1) await this.client.expire(key, ttlSeconds);
+    return n;
+  }
+
+  async getCount(key: string): Promise<number> {
+    const v = await this.client.get(key);
+    return v ? parseInt(v, 10) : 0;
+  }
+
+  /** Returns true only for the first caller within the TTL (SET NX). */
+  async setOnce(key: string, ttlSeconds: number): Promise<boolean> {
+    const r = await this.client.set(key, '1', { NX: true, EX: ttlSeconds });
+    return r === 'OK';
+  }
+
+  async del(key: string): Promise<void> {
+    await this.client.del(key);
+  }
 }

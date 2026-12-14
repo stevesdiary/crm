@@ -68,6 +68,11 @@ export class AuthController {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    if (user.totpEnabled) {
+      // Password was right; a code from the authenticator is still needed
+      return { requiresTwoFactor: true, challengeToken: this.authService.createTwoFactorChallenge(user.id) };
+    }
+
     await this.audit.record({ tenantId: user.tenantId, actorId: user.id, actorEmail: user.email, action: 'auth.login', metadata: { method: 'password' }, ip: req.ip });
     return this.authService.login(user);
   }

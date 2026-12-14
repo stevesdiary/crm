@@ -60,6 +60,7 @@
     "helmet": "^8.1.0",
     "jose": "^5.10.0",
     "nodemailer": "^7.0.11",
+    "otpauth": "^9.6.0",
     "passport": "^0.6.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",

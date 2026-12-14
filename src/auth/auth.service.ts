@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
 import { dummyVerify, hashPassword, verifyPassword } from '../common/password';
+import { publicUser } from '../common/user.util';
 import { randomInt } from 'crypto';
 import { RegisterDto, RegisterTenantDto } from '../common/validation/schemas';
 
@@ -54,7 +55,7 @@ export class AuthService {
       message = 'Your workspace is ready. We could not send the verification email just now; you can request it again later.';
     }
 
-    const { password, ...userResult } = user;
+    const userResult = publicUser(user);
     return {
       tenant,
       user: userResult,
@@ -84,7 +85,7 @@ export class AuthService {
       },
     });
 
-    const { password, ...result } = user;
+    const result = publicUser(user);
     return {
       user: result,
       access_token: this.jwtService.sign({ email: user.email, sub: user.id, tenantId: user.tenantId }),
@@ -125,10 +126,14 @@ export class AuthService {
           .then((hash) => this.prisma.user.update({ where: { id: user.id }, data: { password: hash } }))
           .catch(() => undefined);
       }
-      const { password: _omit, ...result } = user;
-      return result;
+      return publicUser(user);
     }
     return null;
+  }
+
+  /** Short-lived token proving the password step passed; only /auth/2fa/login accepts it. */
+  createTwoFactorChallenge(userId: string) {
+    return this.jwtService.sign({ sub: userId, purpose: '2fa' }, { expiresIn: '5m' });
   }
 
   async login(user: any) {
