@@ -1,3 +1,4 @@
+import { EventsService } from '../events/events.service';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +13,7 @@ export class CpqService {
     private readonly prisma: PrismaService,
     private readonly pipeline: PipelineService,
     private readonly integrations: IntegrationsService,
+    private readonly events: EventsService,
   ) {}
 
   // ---------------------------------------------------------------- pricing
@@ -163,6 +165,10 @@ export class CpqService {
     const order = await this.createOrderFromQuote(tenantId, { ...q, status: 'accepted' });
     if (q.opportunityId) await this.pipeline.markWon(tenantId, userId, q.opportunityId).catch(() => null);
     void this.integrations.notify(tenantId, `Quote ${q.number} accepted (${q.currency} ${num(q.total).toFixed(2)}). Order ${order.number} created.`);
+    this.events.emit(tenantId, 'quote.accepted', {
+      id: q.id, number: q.number, total: num(q.total), currency: q.currency,
+      contactId: q.contactId, opportunityId: q.opportunityId, orderNumber: order.number,
+    });
     return { quote: updated, order };
   }
 

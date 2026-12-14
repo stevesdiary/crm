@@ -1,12 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { ContactsRepository } from './contacts.repository';
+import { EventsService } from '../events/events.service';
 
 @Injectable()
 export class ContactsService {
-  constructor(private readonly contactsRepository: ContactsRepository) {}
+  constructor(private readonly contactsRepository: ContactsRepository, private readonly events: EventsService) {}
 
   async create(tenantId: string, data: any) {
-    return this.contactsRepository.create(tenantId, data);
+    const contact = await this.contactsRepository.create(tenantId, data);
+    this.events.emit(tenantId, 'contact.created', { id: contact.id, firstName: contact.firstName, lastName: contact.lastName, email: contact.email, company: contact.company });
+    return contact;
   }
 
   async findAll(tenantId: string) {

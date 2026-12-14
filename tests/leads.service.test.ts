@@ -1,5 +1,6 @@
 import { LeadsService } from '../src/leads/leads.service';
 import { LeadsRepository } from '../src/leads/leads.repository';
+import { EventsService } from '../src/events/events.service';
 
 describe('LeadsService', () => {
   const repo = {
@@ -12,12 +13,13 @@ describe('LeadsService', () => {
     findByAssignee: jest.fn(),
     updateScore: jest.fn(),
   };
-  const service = new LeadsService(repo as unknown as LeadsRepository);
+  const events = { emit: jest.fn() };
+  const service = new LeadsService(repo as unknown as LeadsRepository, events as unknown as EventsService);
 
   beforeEach(() => jest.resetAllMocks());
 
   it('always passes the tenant to the repository', async () => {
-    repo.create.mockResolvedValue({ id: 'l1' });
+    repo.create.mockResolvedValue({ id: 'l1', status: 'new' });
     await service.create('t1', { firstName: 'A' });
     await service.findAll('t1');
     await service.findOne('t1', 'l1');
@@ -28,6 +30,7 @@ describe('LeadsService', () => {
     await service.updateScore('t1', 'l1', 70);
 
     expect(repo.create).toHaveBeenCalledWith('t1', { firstName: 'A' });
+    expect(events.emit).toHaveBeenCalledWith('t1', 'lead.created', expect.objectContaining({ id: 'l1' }));
     for (const fn of [repo.findAll, repo.findOne, repo.update, repo.delete, repo.findByStatus, repo.findByAssignee, repo.updateScore]) {
       expect(fn.mock.calls[0][0]).toBe('t1');
     }

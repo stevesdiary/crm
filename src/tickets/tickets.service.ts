@@ -1,3 +1,4 @@
+import { EventsService } from '../events/events.service';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,7 +14,12 @@ export class TicketsService {
     private readonly prisma: PrismaService,
     private readonly sla: SlaService,
     private readonly integrations: IntegrationsService,
+    private readonly events: EventsService,
   ) {}
+
+  private ticketPayload(t: { id: string; subject: string; priority: string; status: string; channel: string; contactId: string | null; assignedTo: string | null; requesterEmail: string | null }) {
+    return { id: t.id, subject: t.subject, priority: t.priority, status: t.status, channel: t.channel, contactId: t.contactId, assignedTo: t.assignedTo, requesterEmail: t.requesterEmail };
+  }
 
   private withSla<T extends { status: string; firstResponseDueAt: Date | null; resolutionDueAt: Date | null; firstRespondedAt: Date | null; resolvedAt: Date | null }>(t: T) {
     const { portalToken, ...safe } = t as any;
@@ -38,6 +44,7 @@ export class TicketsService {
       },
     });
     if (priority === 'urgent') void this.integrations.notify(tenantId, `Urgent ticket: ${ticket.subject}`);
+    this.events.emit(tenantId, 'ticket.created', this.ticketPayload(ticket));
     return this.withSla(ticket);
   }
 
@@ -74,7 +81,11 @@ export class TicketsService {
     if (dto.priority && dto.priority !== existing.priority && !existing.resolvedAt) {
       Object.assign(data, await this.sla.deadlines(tenantId, dto.priority, existing.createdAt));
     }
-    return this.withSla(await this.prisma.ticket.update({ where: { id }, data }));
+    const saved = await this.prisma.ticket.update({ where: { id }, data });
+    if (dto.status && dto.status !== existing.status && ['resolved', 'closed'].includes(dto.status) && !['resolved', 'closed'].includes(existing.status)) {
+      this.events.emit(tenantId, 'ticket.resolved', this.ticketPayload(saved));
+    }
+    return this.withSla(saved);
   }
 
   async remove(tenantId: string, id: string) {

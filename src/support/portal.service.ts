@@ -1,3 +1,4 @@
+import { EventsService } from '../events/events.service';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SlaService } from '../tickets/sla.service';
@@ -18,7 +19,7 @@ export class PortalReplyDto {
 /** Public, unauthenticated self-service. Exposes whitelisted fields only. */
 @Injectable()
 export class PortalService {
-  constructor(private readonly prisma: PrismaService, private readonly sla: SlaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly sla: SlaService, private readonly events: EventsService) {}
 
   private async tenant(domain: string) {
     const t = await this.prisma.tenant.findUnique({ where: { domain: domain.toLowerCase() }, select: { id: true, name: true, status: true } });
@@ -63,8 +64,9 @@ export class PortalService {
         channel: 'portal', requesterEmail: dto.email, contactId: contact?.id, priority: 'medium',
         portalToken: randomBytes(32).toString('hex'), ...(await this.sla.deadlines(t.id, 'medium')),
       },
-      select: { portalToken: true },
+      select: { id: true, portalToken: true },
     });
+    this.events.emit(t.id, 'ticket.created', { id: ticket.id, subject: dto.subject, priority: 'medium', status: 'open', channel: 'portal', contactId: contact?.id ?? null, assignedTo: null, requesterEmail: dto.email });
     return { reference: ticket.portalToken };
   }
 

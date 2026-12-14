@@ -1,3 +1,4 @@
+import { EventsService } from '../events/events.service';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { daysBetween, num, round2 } from '../common/utils';
@@ -16,7 +17,7 @@ const STALL_DEFAULT_DAYS = 30;
 
 @Injectable()
 export class PipelineService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly events: EventsService) {}
 
   // ---------------------------------------------------------------- stages
 
@@ -106,6 +107,10 @@ export class PipelineService {
         data: { tenantId, opportunityId: opp.id, fromStage: opp.stage, toStage: target.name, changedBy: userId },
       }),
     ]);
+    this.events.emit(tenantId, 'opportunity.stage_changed', {
+      id: updated.id, name: updated.name, amount: updated.amount === null ? null : Number(updated.amount),
+      fromStage: opp.stage, toStage: target.name, contactId: updated.contactId, assignedTo: updated.assignedTo,
+    });
     return updated;
   }
 

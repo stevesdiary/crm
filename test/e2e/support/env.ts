@@ -36,6 +36,9 @@ export function loadE2eEnv(): void {
   // Never contact real SMTP/SMS providers from tests
   process.env.OUTBOUND_DRY_RUN = 'true';
   process.env.SEQUENCE_RUNNER_ENABLED = 'false';
+  // Webhook tests deliver to a receiver on 127.0.0.1; the SSRF test turns this off for itself
+  process.env.WEBHOOKS_ALLOW_PRIVATE_NETWORKS = 'true';
+  process.env.WEBHOOK_RETRY_DELAYS_MS = '20,20';
   // Throwaway secrets generated per run
   process.env.JWT_SECRET = randomBytes(32).toString('hex');
   process.env.INTEGRATION_ENCRYPTION_KEY = randomBytes(32).toString('base64');
