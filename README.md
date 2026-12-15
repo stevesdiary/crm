@@ -2,7 +2,7 @@
 
 A multi-tenant CRM built with **NestJS + Prisma + PostgreSQL** (this repository) and a **React + MUI** client (the sibling `client/` folder). Every company gets its own isolated workspace, and every screen adapts to what the signed-in person is allowed to do.
 
-> **Status:** the capabilities below are implemented and tested. Items marked *not built* are deliberately listed so nobody has to guess. See [Known limitations](#known-limitations).
+> **Status:** the capabilities below are implemented and tested. Items marked *not built* are deliberately listed so nobody has to guess. See [Known limitations](#known-limitations). For what is done, what is pending and the go-live checklist, see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## What it does
 
